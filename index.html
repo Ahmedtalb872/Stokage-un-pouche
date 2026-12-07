@@ -101,6 +101,8 @@ table.sheet tbody tr:nth-child(even){background:#F4F7FB}
 table.sheet tbody tr:hover{background:#FCEFD0}
 table.sheet td.n{text-align:left;font-variant-numeric:tabular-nums;direction:ltr}
 table.sheet tfoot td{background:var(--gold-soft);font-weight:800}
+table.sheet tr.flt-row th{position:sticky;top:34px;background:#fff;color:var(--ink);padding:4px}
+table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size:12px;border:1px solid #C5CCD6;border-radius:6px;background:#fff}
 .sheet-tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .sheet-tools .seg button{white-space:nowrap;padding:8px 10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -214,7 +216,7 @@ function inPeriod(x){
 }
 
 // ---------- state & helpers ----------
-const S = {view:'ledger', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'all', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:'', invSale:'', disc:0, ledgerKind:'sale', ledgerQ:''};
+const S = {view:'ledger', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'all', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:'', invSale:'', disc:0, ledgerKind:'sale', ledgerQ:'', ledgerF:{}};
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
@@ -592,18 +594,38 @@ function ledgerRows(kind){
     total:i.total ?? i.qty * i.price, op:s.type === 'credit' ? 'مدين' : 'نقدي'
   }))).reverse();
 }
-function viewLedger(){
-  const kind = S.ledgerKind || 'sale';
-  const isSale = kind === 'sale';
+function ledgerCols(kind){
+  return kind === 'buy'
+    ? [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['المورد','party'], ['الكمية','qty','n'], ['الصافي','net','n'], ['سعر الشراء','price','n'], ['المجموع','total','n'], ['ملاحظة','note']]
+    : [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['اسم الزبون','party'], ['الكمية','qty','n'], ['الوزن الصافي','net','n'], ['السعر','price','n'], ['المجموع','total','n'], ['نوع العملية','op']];
+}
+// Rows that match the search box and every column filter typed under the headers.
+function ledgerFilteredRows(kind){
+  const cols = ledgerCols(kind);
   const q = (S.ledgerQ || '').trim().toLowerCase();
-  const rows = ledgerRows(kind).filter(r => !q || `${r.name} ${r.code} ${r.party}`.toLowerCase().includes(q));
-  const cols = isSale
-    ? [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['اسم الزبون','party'], ['الكمية','qty','n'], ['الوزن الصافي','net','n'], ['السعر','price','n'], ['المجموع','total','n'], ['نوع العملية','op']]
-    : [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['المورد','party'], ['الكمية','qty','n'], ['الصافي','net','n'], ['سعر الشراء','price','n'], ['المجموع','total','n'], ['ملاحظة','note']];
+  return ledgerRows(kind).filter(r =>
+    (!q || `${r.name} ${r.code} ${r.party}`.toLowerCase().includes(q)) &&
+    cols.every(([h, k]) => {
+      const f = String(S.ledgerF[kind + k] || '').trim().toLowerCase();
+      return !f || String(r[k] ?? '').toLowerCase().includes(f);
+    }));
+}
+function ledgerBodyHTML(kind){
+  const cols = ledgerCols(kind);
+  const rows = ledgerFilteredRows(kind);
   const money = v => (v === '' || v == null) ? '' : num(v).toLocaleString('en-US');
   const totalIdx = cols.findIndex(c => c[1] === 'total');
   const grand = rows.reduce((a, r) => a + num(r.total), 0);
-  const body = rows.map(r => `<tr>${cols.map(([h, k, t]) => `<td class="${t === 'n' ? 'n' : ''}">${t === 'n' ? money(r[k]) : esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('');
+  const body = rows.map(r => `<tr>${cols.map(([h, k, t]) => `<td class="${t === 'n' ? 'n' : ''}">${t === 'n' ? money(r[k]) : esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('')
+    || `<tr><td colspan="${cols.length}" style="text-align:center;color:var(--muted)">لا توجد سجلات</td></tr>`;
+  const foot = `<td colspan="${totalIdx}">الإجمالي (${rows.length} سطر)</td><td class="n">${money(grand)}</td>${cols.slice(totalIdx + 1).map(() => '<td></td>').join('')}`;
+  return {body, foot};
+}
+function viewLedger(){
+  const kind = S.ledgerKind || 'sale';
+  const isSale = kind === 'sale';
+  const cols = ledgerCols(kind);
+  const {body, foot} = ledgerBodyHTML(kind);
   const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
   return `
     <div class="seg" style="margin-bottom:10px">
@@ -615,9 +637,12 @@ function viewLedger(){
       <div class="seg" style="flex:0 0 auto">${btn('today', 'اليوم')}${btn('week', '7 أيام')}${btn('all', 'الكل')}</div>
     </div>
     <div class="sheet-wrap"><table class="sheet">
-      <thead><tr>${cols.map(([h]) => `<th>${h} <span class="flt">▼</span></th>`).join('')}</tr></thead>
-      <tbody>${body || `<tr><td colspan="${cols.length}" style="text-align:center;color:var(--muted)">لا توجد سجلات</td></tr>`}</tbody>
-      <tfoot><tr><td colspan="${totalIdx}">الإجمالي (${rows.length} سطر)</td><td class="n">${money(grand)}</td>${cols.slice(totalIdx + 1).map(() => '<td></td>').join('')}</tr></tfoot>
+      <thead>
+        <tr>${cols.map(([h]) => `<th>${h}</th>`).join('')}</tr>
+        <tr class="flt-row">${cols.map(([h, k, t]) => `<th><input data-lf="${k}" placeholder="فلتر" inputmode="${t === 'n' ? 'decimal' : 'text'}" value="${esc(S.ledgerF[kind + k] || '')}"></th>`).join('')}</tr>
+      </thead>
+      <tbody id="lbody">${body}</tbody>
+      <tfoot><tr id="lfoot">${foot}</tr></tfoot>
     </table></div>`;
 }
 
@@ -871,6 +896,11 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'invSearch') { S.invSearch = t.value; renderInvList(); }
   else if (t.id === 'paidIn') { S.paid = t.value; }
+  else if (t.dataset.lf) {
+    S.ledgerF[(S.ledgerKind || 'sale') + t.dataset.lf] = t.value;
+    const h = ledgerBodyHTML(S.ledgerKind || 'sale');
+    $('#lbody').innerHTML = h.body; $('#lfoot').innerHTML = h.foot;
+  }
   else if (t.id === 'saleDisc') { S.disc = num(t.value); const tot = $('#sTotal'); if (tot) tot.textContent = fmt(saleFinal()); }
   else if (t.id === 'pNote') { S.pNote = t.value; }
   else if (t.id === 'saleNote') { S.saleNote = t.value; }
