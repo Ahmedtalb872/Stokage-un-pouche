@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>الفخامة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,6 +109,7 @@ table.sheet tr.flt-row th{position:sticky;top:34px;background:#fff;color:var(--i
 table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size:12px;border:1px solid #C5CCD6;border-radius:6px;background:#fff}
 .sheet-tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .sheet-tools .seg button{white-space:nowrap;padding:8px 10px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
 @media (min-width:768px){
@@ -132,7 +137,10 @@ table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size
 <div class="app">
   <header class="top">
     <div class="brand">الفخامة</div>
-    <div id="title"></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button id="installBtn" class="btn ghost sm" hidden>تثبيت التطبيق</button>
+      <div id="title"></div>
+    </div>
   </header>
 
   <main id="main"></main>
@@ -932,6 +940,26 @@ document.addEventListener('change', e => {
 });
 
 render();
+
+// ---------- install as an app ----------
+let deferredInstall = null;
+const installBtn = document.getElementById('installBtn');
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (!isStandalone && isIOS) installBtn.hidden = false; // iOS has no install prompt: show the steps instead
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; installBtn.hidden = false; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; installBtn.hidden = true; toast('تم تثبيت التطبيق'); });
+installBtn.addEventListener('click', async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+    installBtn.hidden = true;
+  } else {
+    toast('على iPhone: اضغط زر المشاركة ثم "إضافة إلى الشاشة الرئيسية"');
+  }
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
