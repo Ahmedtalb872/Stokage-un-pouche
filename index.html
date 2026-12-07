@@ -71,6 +71,26 @@ label>span{display:block;margin-bottom:6px}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
 .fields label{margin-bottom:0}
+.inv{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:22px;margin:0 auto;max-width:210mm}
+.inv.thermal{max-width:80mm;padding:10px;font-size:13px}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--gold);padding-bottom:10px;margin-bottom:12px;gap:8px}
+.inv-store{font-size:22px}
+.inv-meta{display:grid;gap:4px;margin-bottom:12px;font-size:14px}
+.inv-table{width:100%;border-collapse:collapse;font-size:14px}
+.inv-table th,.inv-table td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+.inv-table th{color:var(--muted);font-weight:700}
+.inv-sum{margin-top:12px;display:grid;gap:6px;font-size:15px}
+.inv-sum div{display:flex;justify-content:space-between}
+.inv-foot{margin-top:16px;text-align:center}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ink);font-size:15px}
+.chk input{width:auto}
+@media print{
+  body *{visibility:hidden!important}
+  #invPaper,#invPaper *{visibility:visible!important}
+  #invPaper{position:absolute;left:0;top:0;width:100%;margin:0;border:0;padding:0}
+  #invPaper.thermal{width:80mm}
+  @page{margin:8mm}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
 @media (min-width:768px){
@@ -181,7 +201,7 @@ function inPeriod(x){
 }
 
 // ---------- state & helpers ----------
-const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:''};
+const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:'', invSale:''};
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
@@ -211,7 +231,8 @@ const VIEWS = {
   sell:    ['بيع جديد', viewSell],
   purchases: ['المشتريات', viewPurchases],
   debts:   ['العملاء والديون', viewDebts],
-  reports: ['التقارير', viewReports]
+  reports: ['التقارير', viewReports],
+  invoice: ['فاتورة البيع', viewInvoice]
 };
 
 function viewHome(){
@@ -249,7 +270,7 @@ function saleRow(s){
     <div><div style="font-weight:700">${esc(s.customerName)}</div>
     <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'مدين' : 'نقدي'}${s.note ? ' · ' + esc(s.note) : ''}</div>
     <div class="muted" style="font-size:13px">${(s.items || []).map(i => `${esc(i.name)}: ${i.unit === 'kg' ? i.net + ' كغ' : i.qty + ' ×'} @ ${fmt(i.price)}`).join(' · ')}</div></div>
-    <b>${fmt(s.total)}</b></div>`;
+    <div style="text-align:left"><b>${fmt(s.total)}</b><div><button class="btn ghost sm" data-act="openInvoice" data-id="${s.id}" style="margin-top:6px">فاتورة</button></div></div></div>`;
 }
 
 function viewInv(){
@@ -456,6 +477,77 @@ function renderPCart(){
     </div>`;
 }
 
+// Sale invoice: the user chooses the document type, paper size and which fields appear.
+const DEFAULT_INV = {docType:'invoice', paper:'a4', title:'فاتورة بيع', footer:'شكرا لتعاملكم معنا',
+  showCustomer:true, showPhone:true, showTime:true, showPayment:true, showNote:true,
+  showCode:true, showNet:true, showPrice:true};
+function invCfg(){ return Object.assign({}, DEFAULT_INV, db.invoice || {}); }
+function viewInvoice(){
+  const sale = db.sales.find(x => x.id === S.invSale);
+  if (!sale) return '<div class="empty card">اختر فاتورة من سجل المبيعات</div>' +
+    '<button class="btn ghost block" data-act="go" data-v="reports" style="margin-top:12px">رجوع</button>';
+  const cfg = invCfg();
+  const items = sale.items || [];
+  const withPrices = cfg.docType === 'invoice';
+  const hasKg = items.some(i => i.unit === 'kg');
+  const cust = db.customers.find(c => c.id === sale.customerId);
+
+  const head = ['#', 'الصنف'];
+  if (cfg.showCode) head.push('الكود');
+  head.push('الكمية');
+  if (cfg.showNet && hasKg) head.push('الصافي (كغ)');
+  if (withPrices && cfg.showPrice) head.push('السعر');
+  if (withPrices) head.push('المجموع');
+  const body = items.map((i, n) => {
+    const cells = [n + 1, esc(i.name)];
+    if (cfg.showCode) cells.push(esc(i.code || '—'));
+    cells.push(i.qty);
+    if (cfg.showNet && hasKg) cells.push(i.unit === 'kg' ? i.net : '—');
+    if (withPrices && cfg.showPrice) cells.push(fmt(i.price));
+    if (withPrices) cells.push(fmt(i.total ?? i.qty * i.price));
+    return `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+  }).join('');
+  const remaining = sale.total - sale.paid;
+
+  const check = (k, label) => `<label class="chk"><input type="checkbox" data-inv="${k}" ${cfg[k] ? 'checked' : ''}> ${label}</label>`;
+  const sel = (k, options) => `<select data-inv="${k}">${options.map(([v, t]) => `<option value="${v}" ${cfg[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+
+  return `
+    <div class="card no-print" style="margin-bottom:12px">
+      <div class="row" style="margin-bottom:8px"><b>إعدادات الفاتورة</b>
+        <button class="btn ghost sm" data-act="go" data-v="reports">رجوع</button></div>
+      <label><span>نوع الفاتورة</span>${sel('docType', [['invoice', 'فاتورة بيع (بالأسعار)'], ['delivery', 'وصل تسليم (بدون أسعار)']])}</label>
+      <label><span>حجم الطباعة</span>${sel('paper', [['a4', 'A4'], ['thermal', 'طابعة حرارية 80 مم']])}</label>
+      <label><span>عنوان الفاتورة</span><input data-inv="title" value="${esc(cfg.title)}"></label>
+      <label><span>نص أسفل الفاتورة</span><input data-inv="footer" value="${esc(cfg.footer)}"></label>
+      <div class="fields">
+        <div>${check('showCustomer', 'اسم العميل')}${check('showPhone', 'هاتف العميل')}${check('showTime', 'الوقت')}</div>
+        <div>${check('showPayment', 'نوع الدفع')}${check('showNote', 'الملاحظة')}${check('showCode', 'كود الصنف')}</div>
+        <div>${check('showNet', 'الوزن الصافي')}${withPrices ? check('showPrice', 'سعر الوحدة') : ''}</div>
+      </div>
+      <button class="btn primary block" data-act="printInvoice" style="margin-top:12px">طباعة</button>
+    </div>
+    <div id="invPaper" class="inv ${cfg.paper === 'thermal' ? 'thermal' : ''}">
+      <div class="inv-head">
+        <div><div class="inv-store">الفخامة</div><div class="muted">${esc(cfg.title)}</div></div>
+        <div style="text-align:left"><div>المرجع: ${esc(sale.id.slice(-6))}</div><div class="muted">${sale.date}${cfg.showTime ? ' ' + esc(sale.time || '') : ''}</div></div>
+      </div>
+      ${cfg.showCustomer ? `<div class="inv-meta">
+        <div><b>العميل:</b> ${esc(sale.customerName)}</div>
+        ${cfg.showPhone && cust && cust.phone ? `<div><b>الهاتف:</b> ${esc(cust.phone)}</div>` : ''}
+        ${cfg.showPayment ? `<div><b>نوع الدفع:</b> ${sale.type === 'credit' ? 'مدين' : 'نقدي'}</div>` : ''}
+      </div>` : (cfg.showPayment ? `<div class="inv-meta"><div><b>نوع الدفع:</b> ${sale.type === 'credit' ? 'مدين' : 'نقدي'}</div></div>` : '')}
+      <table class="inv-table"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+      ${withPrices ? `<div class="inv-sum">
+        <div><span>الإجمالي</span><b>${fmt(sale.total)}</b></div>
+        <div><span>المدفوع</span><b>${fmt(sale.paid)}</b></div>
+        ${remaining > 0 ? `<div><span>المتبقي (مدين)</span><b>${fmt(remaining)}</b></div>` : ''}
+      </div>` : ''}
+      ${cfg.showNote && sale.note ? `<div class="muted" style="margin-top:12px">ملاحظة: ${esc(sale.note)}</div>` : ''}
+      ${cfg.footer ? `<div class="muted inv-foot">${esc(cfg.footer)}</div>` : ''}
+    </div>`;
+}
+
 function viewReports(){
   const sales = db.sales.filter(inPeriod);
   const purch = db.purchases.filter(inPeriod);
@@ -652,6 +744,8 @@ const handlers = {
       db.suppliers.push({id:uid(), name:d.name.trim(), phone:(d.phone || '').trim()});
       save(); render(); toast('تمت إضافة المورد');
     }),
+  openInvoice: ({id}) => { S.invSale = id; S.view = 'invoice'; render(); },
+  printInvoice: () => window.print(),
   addCustomer: () => customerForm(),
   payDebt: ({id}) => {
     const c = db.customers.find(x => x.id === id);
@@ -721,6 +815,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'custSel') S.custId = e.target.value;
   else if (e.target.id === 'suppSel') S.pSupp = e.target.value;
+  else if (e.target.dataset.inv) {
+    const k = e.target.dataset.inv;
+    db.invoice = Object.assign(invCfg(), {[k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value});
+    save(); render();
+  }
 });
 
 render();
