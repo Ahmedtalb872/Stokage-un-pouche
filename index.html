@@ -143,7 +143,7 @@ const sum = (arr, k) => arr.reduce((a, x) => a + num(x[k]), 0);
 // ---------- data ----------
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
-db = Object.assign({products:[], customers:[], sales:[], purchases:[], payments:[]}, db || {});
+db = Object.assign({products:[], customers:[], sales:[], purchases:[], payments:[], suppliers:[]}, db || {});
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('تعذر حفظ البيانات في هذا المتصفح'); } }
 function seed(){
   // Sample data so the app opens in a realistic state. Delete it from "التقارير" > مسح كل البيانات.
@@ -179,7 +179,7 @@ function inPeriod(x){
 }
 
 // ---------- state & helpers ----------
-const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[]};
+const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:''};
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
@@ -245,7 +245,7 @@ function viewHome(){
 function saleRow(s){
   return `<div class="item row">
     <div><div style="font-weight:700">${esc(s.customerName)}</div>
-    <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'دين' : 'نقدي'}</div></div>
+    <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'دين' : 'نقدي'}${s.note ? ' · ' + esc(s.note) : ''}</div></div>
     <b>${fmt(s.total)}</b></div>`;
 }
 
@@ -340,6 +340,7 @@ function renderCart(){
       </label>
       ${S.pay === 'credit' ? `<label><span>المبلغ المدفوع الآن</span>
         <input id="paidIn" type="number" min="0" step="1" value="${esc(S.paid)}" placeholder="0"></label>` : ''}
+      <label><span>ملاحظة (اختياري)</span><input id="saleNote" value="${esc(S.saleNote)}"></label>
       <button class="btn primary block" data-act="checkout">تأكيد البيع</button>
     </div>`;
 }
@@ -373,6 +374,7 @@ function viewPurchases(){
     <div class="seg" style="margin-bottom:12px">
       ${btn('today', 'اليوم')}${btn('week', 'آخر 7 أيام')}${btn('all', 'الكل')}
     </div>
+    <button class="btn ghost block" data-act="addSupplier" style="margin-bottom:12px">+ مورد جديد</button>
     <div class="card row" style="margin-bottom:12px">
       <span class="muted">إجمالي المشتريات</span><b style="font-size:20px">${fmt(sum(list, 'total'))}</b>
     </div>
@@ -390,7 +392,7 @@ function viewPurchases(){
     <div class="list">${list.length ? [...list].reverse().map(x => `
       <div class="item row">
         <div><div style="font-weight:700">${esc(x.name)}</div>
-        <div class="muted">${x.date} · ${x.qty} × ${fmt(x.cost)}</div></div>
+        <div class="muted">${x.date} · ${x.qty} × ${fmt(x.cost)}${x.supplier ? ' · ' + esc(x.supplier) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
         <b>${fmt(x.total)}</b>
       </div>`).join('') : '<div class="empty card">لا توجد مشتريات في هذه الفترة</div>'}</div>`;
 }
@@ -425,8 +427,11 @@ function renderPCart(){
       <div class="muted">الإجمالي <b id="psub-${p.id}" style="color:var(--ink)">${fmt(c.qty * c.cost)}</b></div>
     </div>`;
   }).join('');
+  const suppOpts = db.suppliers.map(x => `<option value="${x.id}" ${x.id === S.pSupp ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   el.innerHTML = rows + `
     <div class="card">
+      <label><span>المورد</span><select id="suppSel"><option value="">بدون مورد</option>${suppOpts}</select></label>
+      <label><span>ملاحظة (اختياري)</span><input id="pNote" value="${esc(S.pNote)}"></label>
       <div class="row"><span class="muted">إجمالي الشراء</span><b id="pTotal" style="font-size:22px">${fmt(pcartTotal())}</b></div>
       <button class="btn primary block" data-act="checkoutPurchase" style="margin-top:12px">تأكيد الشراء</button>
     </div>`;
@@ -590,9 +595,9 @@ const handlers = {
     items.forEach(i => { db.products.find(x => x.id === i.pid).qty -= i.qty; });
     db.sales.push({
       id:uid(), date:today(), time:nowTime(), items, total, cost, paid,
-      type:S.pay, customerId: cust ? cust.id : null, customerName: cust ? cust.name : 'زبون بدون حساب'
+      type:S.pay, customerId: cust ? cust.id : null, customerName: cust ? cust.name : 'زبون بدون حساب', note: S.saleNote.trim()
     });
-    S.cart = []; S.paid = ''; S.custId = ''; S.pay = 'cash';
+    S.cart = []; S.paid = ''; S.custId = ''; S.pay = 'cash'; S.saleNote = '';
     save(); render(); toast('تم تسجيل البيع');
   },
 
@@ -614,15 +619,23 @@ const handlers = {
     if (!items.length) return toast('سلة الشراء فارغة');
     if (items.some(c => !(c.qty >= 1))) return toast('أدخل كمية صحيحة');
     if (items.some(c => !(c.cost >= 0))) return toast('أدخل سعر شراء صحيحا');
+    const supp = db.suppliers.find(x => x.id === S.pSupp);
     for (const c of items) {
       const p = db.products.find(x => x.id === c.pid);
       p.qty += c.qty;
       if (c.cost > 0) p.cost = c.cost;
-      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, qty:c.qty, cost:c.cost, total:c.qty * c.cost});
+      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, qty:c.qty, cost:c.cost, total:c.qty * c.cost, supplier: supp ? supp.name : '', note: S.pNote.trim()});
     }
-    S.pcart = []; save(); render(); toast('تم تسجيل الشراء');
+    S.pcart = []; S.pSupp = ''; S.pNote = ''; save(); render(); toast('تم تسجيل الشراء');
   },
 
+  addSupplier: () => openModal('مورد جديد', `
+    <label><span>اسم المورد</span><input name="name" required></label>
+    <label><span>الهاتف (اختياري)</span><input name="phone" type="tel" inputmode="tel"></label>`, d => {
+      if (!d.name.trim()) return 'اكتب اسم المورد';
+      db.suppliers.push({id:uid(), name:d.name.trim(), phone:(d.phone || '').trim()});
+      save(); render(); toast('تمت إضافة المورد');
+    }),
   addCustomer: () => customerForm(),
   payDebt: ({id}) => {
     const c = db.customers.find(x => x.id === id);
@@ -657,7 +670,7 @@ const handlers = {
   },
 
   reset: () => openModal('مسح كل البيانات', '<p>سيتم حذف كل المنتجات والعملاء والفواتير من هذا المتصفح. لا يمكن التراجع.</p>', () => {
-    db = {products:[], customers:[], sales:[], purchases:[], payments:[], seeded:true};
+    db = {products:[], customers:[], sales:[], purchases:[], payments:[], suppliers:[], seeded:true};
     save(); S.cart = []; S.pcart = []; render(); toast('تم مسح البيانات');
   }, 'مسح')
 };
@@ -675,6 +688,8 @@ document.addEventListener('input', e => {
   else if (t.id === 'sellSearch') { S.sellSearch = t.value; renderPick(); }
   else if (t.id === 'paidIn') { S.paid = t.value; }
   else if (t.id === 'pSearch') { S.pSearch = t.value; renderPPick(); }
+  else if (t.id === 'pNote') { S.pNote = t.value; }
+  else if (t.id === 'saleNote') { S.saleNote = t.value; }
   else if (t.dataset.pcost) {
     const c = S.pcart.find(x => x.pid === t.dataset.pcost);
     if (!c) return;
@@ -685,6 +700,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'custSel') S.custId = e.target.value;
+  else if (e.target.id === 'suppSel') S.pSupp = e.target.value;
 });
 
 render();
