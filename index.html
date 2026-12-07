@@ -12,14 +12,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* CODEVIE identity: navy primary, gold highlights, green for positive states, sand surfaces. */
+/* Phone-first theme taken from the reference screens: teal primary, mint highlights, white cards, soft borders. */
 :root{
-  --bg:#F5EFE4; --surface:#ffffff; --ink:#0B1F3A; --muted:#5B6B82; --line:#E3DBCB; --gold:#F2B33D; --gold-soft:#FCEFD0;
-  --accent:#0B1F3A; --accent-soft:#E6EBF3;
-  --good:#00704A; --good-soft:#E2F4EA;
-  --warn:#8A5A00; --warn-soft:#FCEFD0;
-  --bad:#c53030; --bad-soft:#fde8e8;
-  --radius:12px; --shadow:0 1px 2px rgba(11,31,58,.06),0 4px 14px rgba(11,31,58,.05);
+  --bg:#F2F7F5; --surface:#ffffff; --ink:#0E2F2B; --muted:#6C7F7B; --line:#E1ECE8; --gold:#F4B740; --gold-soft:#FFF4DA;
+  --accent:#0B7A69; --accent-soft:#E3F3EE;
+  --good:#0B7A69; --good-soft:#E3F3EE;
+  --warn:#9A6200; --warn-soft:#FFF1D6;
+  --bad:#D03B3B; --bad-soft:#FDE9E9;
+  --radius:18px; --shadow:0 1px 2px rgba(14,47,43,.04),0 4px 14px rgba(14,47,43,.05);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -28,12 +28,15 @@ body{font-family:"JetBrains Mono",Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;bac
 button,input,select{font:inherit;color:inherit}
 .app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:20px;color:var(--ink);border-bottom:3px solid var(--gold);padding-bottom:2px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;color:var(--ink)}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:800}
+.svg{width:22px;height:22px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn{width:40px;height:40px;border-radius:12px;border:0;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;cursor:pointer;padding:0}
 #title{font-weight:700;color:var(--muted);font-size:15px}
 main{flex:1;overflow-y:auto;padding:16px 16px 100px}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;overflow-x:auto;gap:2px;background:#E7E2D6;border-top:3px solid var(--gold);padding:0 6px;z-index:5}
-nav.bottom button{flex:0 0 auto;border:1px solid transparent;border-bottom:0;background:transparent;padding:9px 14px;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
-nav.bottom button.on{color:var(--ink);background:#fff;border-color:#C5CCD6;box-shadow:inset 0 3px 0 var(--gold)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;overflow-x:auto;gap:4px;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 16px rgba(14,47,43,.06)}
+nav.bottom button{flex:1 0 66px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:7px 4px;color:var(--muted);font-weight:700;font-size:11.5px;cursor:pointer;border-radius:14px;white-space:nowrap}
+nav.bottom button.on{color:var(--accent);background:var(--accent-soft)}
 .card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -109,6 +112,32 @@ table.sheet tr.flt-row th{position:sticky;top:34px;background:#fff;color:var(--i
 table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size:12px;border:1px solid #C5CCD6;border-radius:6px;background:#fff}
 .sheet-tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .sheet-tools .seg button{white-space:nowrap;padding:8px 10px}
+.hero-card{background:var(--accent-soft);border:0;box-shadow:none}
+.hero-card .big{color:var(--ink);font-size:32px;font-weight:800;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:right;cursor:pointer;box-shadow:var(--shadow);width:100%;min-width:0}
+.tile-ico{width:40px;height:40px;border-radius:13px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:0 0 auto}
+.tile-txt{min-width:0;flex:1}
+.tile b{display:block;font-size:14px;line-height:1.35}
+.tile small{color:var(--muted);font-size:13px}
+.tile .chev{color:var(--muted);font-size:20px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:18px;flex:0 0 auto}
+.prod{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.prod-main{flex:1;min-width:0}
+.prod-name{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.code{display:inline-block;margin:6px 0;padding:1px 10px;border:1px solid var(--accent);color:var(--accent);border-radius:8px;font-size:12px;font-weight:700;direction:ltr}
+.stock-line{font-size:13px;color:var(--muted)}
+.price-line{color:var(--accent);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.prod-side{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto}
+.qty-badge{min-width:40px;height:34px;padding:0 8px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums}
+.qty-badge.low{background:var(--warn-soft);color:var(--warn)}
+.qty-badge.out{background:var(--bad-soft);color:var(--bad)}
+.acts{display:flex;gap:6px}
+.acts button{width:34px;height:34px;border-radius:10px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.acts .del{color:var(--bad)}
+.acts .edit{color:var(--accent)}
+.total-bar{display:flex;align-items:center;justify-content:space-between;background:var(--accent);color:#fff;border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+.total-bar b{font-size:20px;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
@@ -116,7 +145,7 @@ table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size
   .app{max-width:1120px}
   header.top{padding:16px 28px}
   nav.bottom{position:static;order:1;max-width:none;margin:0;align-self:stretch;border-top:0;border-bottom:1px solid var(--line);padding:8px 28px;grid-template-columns:repeat(6,auto);justify-content:start;gap:6px}
-  nav.bottom button{padding:10px 18px;font-size:15px}
+  nav.bottom button{flex-direction:row;gap:8px;padding:10px 18px;font-size:15px}
   main{order:2;padding:24px 28px 40px}
   main .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}
   main .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -136,7 +165,7 @@ table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand">الفخامة</div>
+    <div class="brand"><span class="logo">ف</span>الفخامة</div>
     <div style="display:flex;align-items:center;gap:10px">
       <button id="installBtn" class="btn ghost sm" hidden>تثبيت التطبيق</button>
       <div id="title"></div>
@@ -146,13 +175,13 @@ table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size
   <main id="main"></main>
 
   <nav class="bottom">
-    <button data-act="go" data-v="ledger">الجدول</button>
-    <button data-act="go" data-v="home">الرئيسية</button>
-    <button data-act="go" data-v="inv">المخزون</button>
-    <button data-act="go" data-v="sell">بيع جديد</button>
-    <button data-act="go" data-v="purchases">المشتريات</button>
-    <button data-act="go" data-v="debts">العملاء</button>
-    <button data-act="go" data-v="reports">التقارير</button>
+    <button data-act="go" data-v="home" data-ico="home">الرئيسية</button>
+    <button data-act="go" data-v="inv" data-ico="box">المخزون</button>
+    <button data-act="go" data-v="sell" data-ico="cart">بيع جديد</button>
+    <button data-act="go" data-v="purchases" data-ico="bag">المشتريات</button>
+    <button data-act="go" data-v="debts" data-ico="users">العملاء</button>
+    <button data-act="go" data-v="ledger" data-ico="table">الجدول</button>
+    <button data-act="go" data-v="reports" data-ico="chart">التقارير</button>
   </nav>
 </div>
 
@@ -248,6 +277,20 @@ $('#mForm').addEventListener('submit', e => {
 });
 
 // ---------- views ----------
+const ICONS = {
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"/>',
+  bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a6.5 6.5 0 0 1 3.5 6.5"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>',
+  chart:'<path d="M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3"/>',
+  wallet:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+};
+const icon = n => `<svg class="svg" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
 const VIEWS = {
   home:    ['الرئيسية', viewHome],
   inv:     ['المخزون', viewInv],
@@ -266,28 +309,40 @@ function viewHome(){
   const debt = sum(db.customers, 'balance');
   const recent = [...db.sales].reverse().slice(0, 5);
   return `
-    <div class="card hero">
-      <div class="muted">مبيعات اليوم</div>
-      <div class="big">${fmt(sum(todays, 'total'))}</div>
-      <div class="muted" style="margin-bottom:12px">${todays.length} فاتورة</div>
-      <div class="row" style="gap:8px"><button class="btn gold" style="flex:1" data-act="go" data-v="sell">+ بيع جديد</button><button class="btn ghost" style="flex:1" data-act="go" data-v="purchases">+ شراء</button></div>
+    <div class="card hero-card">
+      <div class="row">
+        <div><div class="muted">مبيعات اليوم</div><div class="big">${fmt(sum(todays, 'total'))}</div></div>
+        <span class="tile-ico">${icon('wallet')}</span>
+      </div>
+      <div class="muted">${todays.length} فاتورة اليوم</div>
     </div>
     <div class="grid2" style="margin-top:12px">
       <div class="card stat"><div class="label">الصندوق</div><div class="value">${fmt(cashbox())}</div></div>
       <div class="card stat"><div class="label">ديون العملاء</div><div class="value">${fmt(debt)}</div></div>
-      <div class="card stat"><div class="label">عدد المنتجات</div><div class="value">${db.products.length}</div></div>
-      <div class="card stat"><div class="label">مخزون منخفض</div><div class="value" style="color:var(--warn)">${low.length}</div></div>
+    </div>
+    <button class="btn primary block" style="margin-top:12px;padding:14px;font-size:16px" data-act="go" data-v="sell">${icon('cart')} بيع جديد</button>
+    <div class="section-head"><h2>إدارة المتجر</h2></div>
+    <div class="tiles">
+      ${tile('inv', 'box', 'المخزون', db.products.length + ' صنف' + (low.length ? ' · ' + low.length + ' منخفض' : ''))}
+      ${tile('purchases', 'bag', 'المشتريات', 'فاتورة شراء')}
+      ${tile('debts', 'users', 'العملاء', db.customers.length + ' عميل')}
+      ${tile('ledger', 'table', 'دفتر الحسابات', 'الجدول الكامل')}
+      ${tile('reports', 'chart', 'التقارير', 'الأرباح والمبيعات')}
     </div>
     <div class="section-head"><h2>تنبيهات المخزون</h2></div>
     <div class="list">${low.length ? low.slice(0, 8).map(p => `
-      <div class="item row">
-        <div><div style="font-weight:700">${esc(p.name)}</div>
-        <div class="muted">الكمية ${p.qty} · الحد الأدنى ${p.min}</div></div>
+      <div class="prod">
+        <div class="avatar">${esc((p.name || '?').charAt(0))}</div>
+        <div class="prod-main"><div class="prod-name">${esc(p.name)}</div>
+        <div class="stock-line">الكمية ${p.qty} · الحد الأدنى ${p.min}</div></div>
         ${stockPill(p)}
       </div>`).join('') : '<div class="empty card">المخزون بحالة جيدة</div>'}
     </div>
     <div class="section-head"><h2>آخر الفواتير</h2></div>
     <div class="list">${recent.length ? recent.map(saleRow).join('') : '<div class="empty card">لا توجد فواتير بعد</div>'}</div>`;
+}
+function tile(v, ico, title, sub){
+  return `<button class="tile" data-act="go" data-v="${v}"><span class="tile-ico">${icon(ico)}</span><span class="tile-txt"><b>${title}</b><small>${sub}</small></span><span class="chev">‹</span></button>`;
 }
 function saleRow(s){
   return `<div class="item row">
@@ -315,22 +370,26 @@ function renderInvList(){
   const list = db.products.filter(p =>
     (!q || (p.name + ' ' + p.sku + ' ' + (p.cat || '')).toLowerCase().includes(q)) &&
     (S.invFilter === 'all' || stockState(p) !== 'ok'));
-  $('#invList').innerHTML = list.length ? list.map(p => `
-    <div class="item">
-      <div class="row">
-        <div><div style="font-weight:700">${esc(p.name)}</div><div class="muted">${esc(p.sku || 'بدون رمز')}${p.cat ? ' · ' + esc(p.cat) : ''}</div></div>
-        ${stockPill(p)}
+  $('#invList').innerHTML = list.length ? list.map(p => {
+    const st = stockState(p);
+    return `
+    <div class="prod">
+      <div class="avatar">${esc((p.name || '?').charAt(0))}</div>
+      <div class="prod-main">
+        <div class="prod-name">${esc(p.name)}</div>
+        <span class="code">${esc(p.sku || 'بدون رمز')}</span>
+        <div class="stock-line">متبقي: ${p.qty}${p.cat ? ' · ' + esc(p.cat) : ''}</div>
+        <div class="price-line">سعر البيع: ${fmt(p.price)}</div>
       </div>
-      <div class="muted" style="margin-top:8px">
-        الكمية <b style="color:var(--ink)">${p.qty}</b> ·
-        سعر البيع <b style="color:var(--ink)">${fmt(p.price)}</b> ·
-        سعر الشراء <b style="color:var(--ink)">${fmt(p.cost)}</b>
+      <div class="prod-side">
+        <span class="qty-badge ${st === 'out' ? 'out' : st === 'low' ? 'low' : ''}">${p.qty}</span>
+        <div class="acts">
+          <button class="edit" data-act="editProduct" data-id="${p.id}" aria-label="تعديل">${icon('pen')}</button>
+          <button class="del" data-act="delProduct" data-id="${p.id}" aria-label="حذف">${icon('trash')}</button>
+        </div>
       </div>
-      <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px">
-        <button class="btn ghost sm" data-act="editProduct" data-id="${p.id}">تعديل</button>
-        <button class="btn ghost sm" data-act="delProduct" data-id="${p.id}">حذف</button>
-      </div>
-    </div>`).join('') : '<div class="empty card">لا توجد منتجات مطابقة</div>';
+    </div>`;
+  }).join('') : '<div class="empty card">لا توجد منتجات مطابقة</div>';
 }
 
 // Sales and purchases open as an invoice: a header, one line per product, and the totals.
@@ -939,6 +998,7 @@ document.addEventListener('change', e => {
   }
 });
 
+document.querySelectorAll('nav.bottom button[data-ico]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.ico)));
 render();
 
 // ---------- install as an app ----------
