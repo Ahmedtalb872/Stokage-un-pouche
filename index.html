@@ -179,7 +179,7 @@ function inPeriod(x){
 }
 
 // ---------- state & helpers ----------
-const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today'};
+const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[]};
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
@@ -223,7 +223,7 @@ function viewHome(){
       <div class="muted">مبيعات اليوم</div>
       <div class="big">${fmt(sum(todays, 'total'))}</div>
       <div class="muted" style="margin-bottom:12px">${todays.length} فاتورة</div>
-      <button class="btn gold block" data-act="go" data-v="sell">+ بيع جديد</button>
+      <div class="row" style="gap:8px"><button class="btn gold" style="flex:1" data-act="go" data-v="sell">+ بيع جديد</button><button class="btn ghost" style="flex:1" data-act="go" data-v="purchases">+ شراء</button></div>
     </div>
     <div class="grid2" style="margin-top:12px">
       <div class="card stat"><div class="label">الصندوق</div><div class="value">${fmt(cashbox())}</div></div>
@@ -376,7 +376,16 @@ function viewPurchases(){
     <div class="card row" style="margin-bottom:12px">
       <span class="muted">إجمالي المشتريات</span><b style="font-size:20px">${fmt(sum(list, 'total'))}</b>
     </div>
-    <button class="btn primary block" data-act="receive">+ شراء جديد</button>
+    <div class="split">
+      <div class="card">
+        <input id="pSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.pSearch)}">
+        <div id="pPick" class="pick"></div>
+      </div>
+      <div>
+        <div class="section-head"><h2>سلة الشراء</h2></div>
+        <div id="pCart"></div>
+      </div>
+    </div>
     <div class="section-head"><h2>سجل المشتريات</h2></div>
     <div class="list">${list.length ? [...list].reverse().map(x => `
       <div class="item row">
@@ -385,6 +394,44 @@ function viewPurchases(){
         <b>${fmt(x.total)}</b>
       </div>`).join('') : '<div class="empty card">لا توجد مشتريات في هذه الفترة</div>'}</div>`;
 }
+function renderPurchases(){ renderPPick(); renderPCart(); }
+function renderPPick(){
+  const q = S.pSearch.trim().toLowerCase();
+  const list = db.products.filter(p => !q || (p.name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 15);
+  $('#pPick').innerHTML = list.length ? list.map(p => {
+    const added = S.pcart.some(c => c.pid === p.id);
+    return `<div class="pick-row row">
+      <div><div style="font-weight:700">${esc(p.name)}</div>
+      <div class="muted">سعر الشراء ${fmt(p.cost)} · متوفر ${p.qty}</div></div>
+      <button class="btn ${added ? 'ghost' : 'primary'} sm" data-act="addPCart" data-id="${p.id}" ${added ? 'disabled' : ''}>${added ? 'مضاف' : 'إضافة'}</button>
+    </div>`;
+  }).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
+}
+function renderPCart(){
+  const el = $('#pCart');
+  if (!S.pcart.length){ el.innerHTML = '<div class="empty card">سلة الشراء فارغة</div>'; return; }
+  const rows = S.pcart.map(c => {
+    const p = db.products.find(x => x.id === c.pid);
+    if (!p) return '';
+    return `<div class="item" style="margin-bottom:10px">
+      <div class="row"><div style="font-weight:700">${esc(p.name)}</div>
+        <div class="qty">
+          <button data-act="pCartQty" data-id="${p.id}" data-d="-1">−</button>
+          <b>${c.qty}</b>
+          <button data-act="pCartQty" data-id="${p.id}" data-d="1">+</button>
+        </div></div>
+      <label style="margin:10px 0 0"><span>سعر الشراء للوحدة</span>
+        <input type="number" min="0" step="1" data-pcost="${p.id}" value="${c.cost}"></label>
+      <div class="muted">الإجمالي <b id="psub-${p.id}" style="color:var(--ink)">${fmt(c.qty * c.cost)}</b></div>
+    </div>`;
+  }).join('');
+  el.innerHTML = rows + `
+    <div class="card">
+      <div class="row"><span class="muted">إجمالي الشراء</span><b id="pTotal" style="font-size:22px">${fmt(pcartTotal())}</b></div>
+      <button class="btn primary block" data-act="checkoutPurchase" style="margin-top:12px">تأكيد الشراء</button>
+    </div>`;
+}
+function pcartTotal(){ return S.pcart.reduce((a, c) => a + c.qty * c.cost, 0); }
 
 function viewReports(){
   const sales = db.sales.filter(inPeriod);
@@ -427,6 +474,7 @@ function render(){
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   if (S.view === 'inv') renderInvList();
   if (S.view === 'sell') renderSell();
+  if (S.view === 'purchases') renderPurchases();
   $('#main').scrollTop = 0;
 }
 
@@ -548,6 +596,33 @@ const handlers = {
     save(); render(); toast('تم تسجيل البيع');
   },
 
+  addPCart: ({id}) => {
+    const p = db.products.find(x => x.id === id);
+    if (!p || S.pcart.some(c => c.pid === id)) return;
+    S.pcart.push({pid:id, qty:1, cost:p.cost});
+    renderPurchases();
+  },
+  pCartQty: ({id, d}) => {
+    const c = S.pcart.find(x => x.pid === id);
+    if (!c) return;
+    const n = c.qty + Number(d);
+    if (n < 1) S.pcart = S.pcart.filter(x => x !== c); else c.qty = n;
+    renderPurchases();
+  },
+  checkoutPurchase: () => {
+    const items = S.pcart.filter(c => db.products.some(p => p.id === c.pid));
+    if (!items.length) return toast('سلة الشراء فارغة');
+    if (items.some(c => !(c.qty >= 1))) return toast('أدخل كمية صحيحة');
+    if (items.some(c => !(c.cost >= 0))) return toast('أدخل سعر شراء صحيحا');
+    for (const c of items) {
+      const p = db.products.find(x => x.id === c.pid);
+      p.qty += c.qty;
+      if (c.cost > 0) p.cost = c.cost;
+      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, qty:c.qty, cost:c.cost, total:c.qty * c.cost});
+    }
+    S.pcart = []; save(); render(); toast('تم تسجيل الشراء');
+  },
+
   addCustomer: () => customerForm(),
   payDebt: ({id}) => {
     const c = db.customers.find(x => x.id === id);
@@ -583,7 +658,7 @@ const handlers = {
 
   reset: () => openModal('مسح كل البيانات', '<p>سيتم حذف كل المنتجات والعملاء والفواتير من هذا المتصفح. لا يمكن التراجع.</p>', () => {
     db = {products:[], customers:[], sales:[], purchases:[], payments:[], seeded:true};
-    save(); S.cart = []; render(); toast('تم مسح البيانات');
+    save(); S.cart = []; S.pcart = []; render(); toast('تم مسح البيانات');
   }, 'مسح')
 };
 
@@ -599,6 +674,14 @@ document.addEventListener('input', e => {
   if (t.id === 'invSearch') { S.invSearch = t.value; renderInvList(); }
   else if (t.id === 'sellSearch') { S.sellSearch = t.value; renderPick(); }
   else if (t.id === 'paidIn') { S.paid = t.value; }
+  else if (t.id === 'pSearch') { S.pSearch = t.value; renderPPick(); }
+  else if (t.dataset.pcost) {
+    const c = S.pcart.find(x => x.pid === t.dataset.pcost);
+    if (!c) return;
+    c.cost = num(t.value);
+    const sub = $('#psub-' + c.pid); if (sub) sub.textContent = fmt(c.qty * c.cost);
+    const tot = $('#pTotal'); if (tot) tot.textContent = fmt(pcartTotal());
+  }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'custSel') S.custId = e.target.value;
