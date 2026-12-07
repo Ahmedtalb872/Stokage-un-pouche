@@ -27,8 +27,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .brand{font-weight:800;font-size:20px;color:var(--ink);border-bottom:3px solid var(--gold);padding-bottom:2px}
 #title{font-weight:700;color:var(--muted);font-size:15px}
 main{flex:1;overflow-y:auto;padding:16px 16px 100px}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 8px;z-index:5}
-nav.bottom button{border:0;background:none;padding:8px 2px;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;border-radius:10px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 8px;z-index:5}
+nav.bottom button{border:0;background:none;padding:8px 2px;color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;border-radius:10px}
 nav.bottom button.on{color:var(--ink);background:var(--gold-soft);box-shadow:inset 0 -3px 0 var(--gold)}
 .card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
@@ -85,6 +85,7 @@ label>span{display:block;margin-bottom:6px}
     <button data-act="go" data-v="home">الرئيسية</button>
     <button data-act="go" data-v="inv">المخزون</button>
     <button data-act="go" data-v="sell">بيع جديد</button>
+    <button data-act="go" data-v="purchases">المشتريات</button>
     <button data-act="go" data-v="debts">العملاء</button>
     <button data-act="go" data-v="reports">التقارير</button>
   </nav>
@@ -186,6 +187,7 @@ const VIEWS = {
   home:    ['الرئيسية', viewHome],
   inv:     ['المخزون', viewInv],
   sell:    ['بيع جديد', viewSell],
+  purchases: ['المشتريات', viewPurchases],
   debts:   ['العملاء والديون', viewDebts],
   reports: ['التقارير', viewReports]
 };
@@ -338,6 +340,26 @@ function viewDebts(){
           <button class="btn ghost sm" data-act="delCustomer" data-id="${c.id}">حذف</button>
         </div>
       </div>`).join('') : '<div class="empty card">لا يوجد عملاء</div>'}</div>`;
+}
+
+function viewPurchases(){
+  const list = db.purchases.filter(inPeriod);
+  const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
+  return `
+    <div class="seg" style="margin-bottom:12px">
+      ${btn('today', 'اليوم')}${btn('week', 'آخر 7 أيام')}${btn('all', 'الكل')}
+    </div>
+    <div class="card row" style="margin-bottom:12px">
+      <span class="muted">إجمالي المشتريات</span><b style="font-size:20px">${fmt(sum(list, 'total'))}</b>
+    </div>
+    <button class="btn primary block" data-act="receive">+ شراء جديد</button>
+    <div class="section-head"><h2>سجل المشتريات</h2></div>
+    <div class="list">${list.length ? [...list].reverse().map(x => `
+      <div class="item row">
+        <div><div style="font-weight:700">${esc(x.name)}</div>
+        <div class="muted">${x.date} · ${x.qty} × ${fmt(x.cost)}</div></div>
+        <b>${fmt(x.total)}</b>
+      </div>`).join('') : '<div class="empty card">لا توجد مشتريات في هذه الفترة</div>'}</div>`;
 }
 
 function viewReports(){
