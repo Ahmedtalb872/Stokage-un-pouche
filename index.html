@@ -6,30 +6,30 @@
 <title>الفخامة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* Plan: single-column phone app, mint background, white cards, teal accent, bottom navigation. */
+/* CODEVIE identity: navy primary, gold highlights, green for positive states, sand surfaces. */
 :root{
-  --bg:#eef6f3; --surface:#ffffff; --ink:#14302b; --muted:#5f7a73; --line:#d6e6e0;
-  --accent:#00806f; --accent-soft:#dcf1ec;
-  --good:#1f8a4c; --good-soft:#e2f5ea;
-  --warn:#9a6212; --warn-soft:#fdf3dc;
+  --bg:#F5EFE4; --surface:#ffffff; --ink:#0B1F3A; --muted:#5B6B82; --line:#E3DBCB; --gold:#F2B33D; --gold-soft:#FCEFD0;
+  --accent:#0B1F3A; --accent-soft:#E6EBF3;
+  --good:#00704A; --good-soft:#E2F4EA;
+  --warn:#8A5A00; --warn-soft:#FCEFD0;
   --bad:#c53030; --bad-soft:#fde8e8;
-  --radius:14px; --shadow:0 1px 2px rgba(20,48,43,.06),0 4px 14px rgba(20,48,43,.05);
+  --radius:12px; --shadow:0 1px 2px rgba(11,31,58,.06),0 4px 14px rgba(11,31,58,.05);
   color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+body{font-family:"JetBrains Mono",Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
 button,input,select{font:inherit;color:inherit}
 .app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
-.brand{font-weight:800;font-size:20px;color:var(--accent)}
+.brand{font-weight:800;font-size:20px;color:var(--ink);border-bottom:3px solid var(--gold);padding-bottom:2px}
 #title{font-weight:700;color:var(--muted);font-size:15px}
 main{flex:1;overflow-y:auto;padding:16px 16px 100px}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 8px;z-index:5}
 nav.bottom button{border:0;background:none;padding:8px 2px;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;border-radius:10px}
-nav.bottom button.on{color:var(--accent);background:var(--accent-soft)}
+nav.bottom button.on{color:var(--ink);background:var(--gold-soft);box-shadow:inset 0 -3px 0 var(--gold)}
 .card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -49,11 +49,12 @@ h2{font-size:18px;margin:0}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.sm{padding:7px 12px;font-size:14px;border-radius:9px}
 .btn.primary{background:var(--accent);color:#fff}
+.btn.gold{background:var(--gold);color:var(--ink)}
 .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
 .btn.block{width:100%}
 .icon{border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--muted);padding:4px 8px}
 input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
-input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+input:focus,select:focus{outline:2px solid var(--gold);border-color:transparent}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 label{display:block;margin-bottom:12px;color:var(--muted);font-size:14px}
 label>span{display:block;margin-bottom:6px}
@@ -200,7 +201,7 @@ function viewHome(){
       <div class="muted">مبيعات اليوم</div>
       <div class="big">${fmt(sum(todays, 'total'))}</div>
       <div class="muted" style="margin-bottom:12px">${todays.length} فاتورة</div>
-      <button class="btn primary block" data-act="go" data-v="sell">+ بيع جديد</button>
+      <button class="btn gold block" data-act="go" data-v="sell">+ بيع جديد</button>
     </div>
     <div class="grid2" style="margin-top:12px">
       <div class="card stat"><div class="label">الصندوق</div><div class="value">${fmt(cashbox())}</div></div>
