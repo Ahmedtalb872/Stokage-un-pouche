@@ -27,9 +27,9 @@ header.top{display:flex;align-items:center;justify-content:space-between;padding
 .brand{font-weight:800;font-size:20px;color:var(--ink);border-bottom:3px solid var(--gold);padding-bottom:2px}
 #title{font-weight:700;color:var(--muted);font-size:15px}
 main{flex:1;overflow-y:auto;padding:16px 16px 100px}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 8px;z-index:5}
-nav.bottom button{border:0;background:none;padding:8px 2px;color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;border-radius:10px}
-nav.bottom button.on{color:var(--ink);background:var(--gold-soft);box-shadow:inset 0 -3px 0 var(--gold)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;overflow-x:auto;gap:2px;background:#E7E2D6;border-top:3px solid var(--gold);padding:0 6px;z-index:5}
+nav.bottom button{flex:0 0 auto;border:1px solid transparent;border-bottom:0;background:transparent;padding:9px 14px;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;border-radius:8px 8px 0 0;white-space:nowrap}
+nav.bottom button.on{color:var(--ink);background:#fff;border-color:#C5CCD6;box-shadow:inset 0 3px 0 var(--gold)}
 .card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -91,6 +91,18 @@ label>span{display:block;margin-bottom:6px}
   #invPaper.thermal{width:80mm}
   @page{margin:8mm}
 }
+.credit{text-align:center;color:var(--muted);font-size:12px;padding:18px 0 4px}
+.sheet-wrap{overflow:auto;background:#fff;border:1px solid #C5CCD6;border-radius:6px;max-height:65vh}
+table.sheet{border-collapse:collapse;min-width:100%;width:max-content;font-size:13px;font-family:"JetBrains Mono",Tajawal,sans-serif}
+table.sheet th,table.sheet td{border:1px solid #D5DCE6;padding:6px 8px;white-space:nowrap;text-align:right}
+table.sheet th{position:sticky;top:0;z-index:1;background:var(--ink);color:#fff;font-weight:700;font-family:Tajawal,sans-serif;font-size:13px}
+table.sheet th .flt{opacity:.75;margin-inline-start:6px;font-size:10px}
+table.sheet tbody tr:nth-child(even){background:#F4F7FB}
+table.sheet tbody tr:hover{background:#FCEFD0}
+table.sheet td.n{text-align:left;font-variant-numeric:tabular-nums;direction:ltr}
+table.sheet tfoot td{background:var(--gold-soft);font-weight:800}
+.sheet-tools{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.sheet-tools .seg button{white-space:nowrap;padding:8px 10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
 @media (min-width:768px){
@@ -128,6 +140,7 @@ label>span{display:block;margin-bottom:6px}
     <button data-act="go" data-v="inv">المخزون</button>
     <button data-act="go" data-v="sell">بيع جديد</button>
     <button data-act="go" data-v="purchases">المشتريات</button>
+    <button data-act="go" data-v="ledger">الجدول</button>
     <button data-act="go" data-v="debts">العملاء</button>
     <button data-act="go" data-v="reports">التقارير</button>
   </nav>
@@ -201,7 +214,7 @@ function inPeriod(x){
 }
 
 // ---------- state & helpers ----------
-const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:'', invSale:'', disc:0};
+const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today', pSearch:'', pcart:[], pSupp:'', pNote:'', saleNote:'', invSale:'', disc:0, ledgerKind:'sale', ledgerQ:''};
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
   clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
@@ -232,7 +245,8 @@ const VIEWS = {
   purchases: ['المشتريات', () => viewInvoiceEditor('buy')],
   debts:   ['العملاء والديون', viewDebts],
   reports: ['التقارير', viewReports],
-  invoice: ['فاتورة البيع', viewInvoice]
+  invoice: ['فاتورة البيع', viewInvoice],
+  ledger:  ['الجدول', viewLedger]
 };
 
 function viewHome(){
@@ -275,7 +289,7 @@ function saleRow(s){
 
 function viewInv(){
   return `
-    <input id="invSearch" placeholder="ابحث باسم المنتج أو الرمز" value="${esc(S.invSearch)}" style="margin-bottom:12px">
+    <input id="invSearch" placeholder="ابحث باسم المنتج أو الرمز أو التصنيف" value="${esc(S.invSearch)}" style="margin-bottom:12px">
     <div class="seg" style="margin-bottom:12px">
       <button data-act="invFilter" data-f="all" class="${S.invFilter === 'all' ? 'on' : ''}">الكل</button>
       <button data-act="invFilter" data-f="low" class="${S.invFilter === 'low' ? 'on' : ''}">منخفض / نفد</button>
@@ -289,12 +303,12 @@ function viewInv(){
 function renderInvList(){
   const q = S.invSearch.trim().toLowerCase();
   const list = db.products.filter(p =>
-    (!q || (p.name + ' ' + p.sku).toLowerCase().includes(q)) &&
+    (!q || (p.name + ' ' + p.sku + ' ' + (p.cat || '')).toLowerCase().includes(q)) &&
     (S.invFilter === 'all' || stockState(p) !== 'ok'));
   $('#invList').innerHTML = list.length ? list.map(p => `
     <div class="item">
       <div class="row">
-        <div><div style="font-weight:700">${esc(p.name)}</div><div class="muted">${esc(p.sku || 'بدون رمز')}</div></div>
+        <div><div style="font-weight:700">${esc(p.name)}</div><div class="muted">${esc(p.sku || 'بدون رمز')}${p.cat ? ' · ' + esc(p.cat) : ''}</div></div>
         ${stockPill(p)}
       </div>
       <div class="muted" style="margin-top:8px">
@@ -324,13 +338,13 @@ function viewInvoiceEditor(kind){
     ${isSale ? '<div id="cart"></div>' : '<div id="pCart"></div>' + viewPurchases()}`;
 }
 // Product information shown while a line is being added.
-function unitName(p){ return isKg(p) ? 'بالوزن' : (p && p.unit === 'person' ? 'بالفرد' : 'بالعدد'); }
+function unitName(p){ return isKg(p) ? 'بالوزن' : (p && p.unit === 'person' ? 'بالفرد' : (!p || !p.unit || p.unit === 'carton' ? 'بالعدد' : p.unit)); }
 function qtyLabel(p){ return isKg(p) ? 'عدد الكراتين' : (p && p.unit === 'person' ? 'عدد الأفراد' : 'الكمية'); }
 function priceLabel(p, kind){
   const who = kind === 'sale' ? 'البيع' : 'الشراء';
   if (isKg(p)) return `سعر ${who} للكغ`;
   if (p && p.unit === 'person') return kind === 'sale' ? 'مبلغ الفرد' : `سعر ${who} للفرد`;
-  return `سعر ${who} للوحدة`;
+  return p && p.unit && p.unit !== 'carton' ? `سعر ${who} لكل ${p.unit}` : `سعر ${who} للوحدة`;
 }
 function lineInfoHTML(p, kind){
   const rate = kind === 'sale' ? `سعر البيع ${fmt(p.price)}` : `آخر سعر شراء ${fmt(p.cost)}`;
@@ -495,7 +509,7 @@ function renderPCart(){
 }
 
 // Sale invoice: the user chooses the document type, paper size and which fields appear.
-const DEFAULT_INV = {docType:'invoice', paper:'a4', title:'فاتورة بيع', footer:'شكرا لتعاملكم معنا',
+const DEFAULT_INV = {docType:'invoice', paper:'a4', title:'فاتورة بيع', footer:'شكرا لتعاملكم معنا · تم تطويره من قبل شركة CODEVIE',
   showCustomer:true, showPhone:true, showTime:true, showPayment:true, showNote:true,
   showCode:true, showNet:true, showPrice:true};
 function invCfg(){ return Object.assign({}, DEFAULT_INV, db.invoice || {}); }
@@ -566,6 +580,47 @@ function viewInvoice(){
     </div>`;
 }
 
+// The spreadsheet view: one row per sold or bought line, like the store's ledger sheet.
+function ledgerRows(kind){
+  if (kind === 'buy') return db.purchases.filter(inPeriod).map(x => ({
+    date:x.date, code:x.code || '', name:x.name, party:x.supplier || '—',
+    qty:x.unit === 'kg' ? '' : x.qty, net:x.unit === 'kg' ? x.net : '', price:x.cost, total:x.total, note:x.note || ''
+  })).reverse();
+  return db.sales.filter(inPeriod).flatMap(s => (s.items || []).map(i => ({
+    date:s.date, code:i.code || '', name:i.name, party:s.customerName,
+    qty:i.unit === 'kg' ? '' : i.qty, net:i.unit === 'kg' ? i.net : '', price:i.price,
+    total:i.total ?? i.qty * i.price, op:s.type === 'credit' ? 'مدين' : 'نقدي'
+  }))).reverse();
+}
+function viewLedger(){
+  const kind = S.ledgerKind || 'sale';
+  const isSale = kind === 'sale';
+  const q = (S.ledgerQ || '').trim().toLowerCase();
+  const rows = ledgerRows(kind).filter(r => !q || `${r.name} ${r.code} ${r.party}`.toLowerCase().includes(q));
+  const cols = isSale
+    ? [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['اسم الزبون','party'], ['الكمية','qty','n'], ['الوزن الصافي','net','n'], ['السعر','price','n'], ['المجموع','total','n'], ['نوع العملية','op']]
+    : [['التاريخ','date'], ['كود الصنف','code'], ['اسم الصنف','name'], ['المورد','party'], ['الكمية','qty','n'], ['الصافي','net','n'], ['سعر الشراء','price','n'], ['المجموع','total','n'], ['ملاحظة','note']];
+  const money = v => (v === '' || v == null) ? '' : num(v).toLocaleString('en-US');
+  const totalIdx = cols.findIndex(c => c[1] === 'total');
+  const grand = rows.reduce((a, r) => a + num(r.total), 0);
+  const body = rows.map(r => `<tr>${cols.map(([h, k, t]) => `<td class="${t === 'n' ? 'n' : ''}">${t === 'n' ? money(r[k]) : esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('');
+  const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
+  return `
+    <div class="seg" style="margin-bottom:10px">
+      <button data-act="ledgerKind" data-k="sale" class="${isSale ? 'on' : ''}">المبيعات</button>
+      <button data-act="ledgerKind" data-k="buy" class="${!isSale ? 'on' : ''}">المشتريات</button>
+    </div>
+    <div class="sheet-tools">
+      <input id="ledgerQ" placeholder="بحث باسم الصنف أو الكود أو الزبون" value="${esc(S.ledgerQ)}" style="max-width:300px">
+      <div class="seg" style="flex:0 0 auto">${btn('today', 'اليوم')}${btn('week', '7 أيام')}${btn('all', 'الكل')}</div>
+    </div>
+    <div class="sheet-wrap"><table class="sheet">
+      <thead><tr>${cols.map(([h]) => `<th>${h} <span class="flt">▼</span></th>`).join('')}</tr></thead>
+      <tbody>${body || `<tr><td colspan="${cols.length}" style="text-align:center;color:var(--muted)">لا توجد سجلات</td></tr>`}</tbody>
+      <tfoot><tr><td colspan="${totalIdx}">الإجمالي (${rows.length} سطر)</td><td class="n">${money(grand)}</td>${cols.slice(totalIdx + 1).map(() => '<td></td>').join('')}</tr></tfoot>
+    </table></div>`;
+}
+
 function viewReports(){
   const sales = db.sales.filter(inPeriod);
   const purch = db.purchases.filter(inPeriod);
@@ -603,7 +658,7 @@ function viewReports(){
 function render(){
   const [title, fn] = VIEWS[S.view];
   $('#title').textContent = title;
-  $('#main').innerHTML = fn();
+  $('#main').innerHTML = fn() + '<div class="credit">تم تطويره من قبل شركة CODEVIE</div>';
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   if (S.view === 'inv') renderInvList();
   if (S.view === 'sell') renderCart();
@@ -612,11 +667,20 @@ function render(){
 }
 
 // ---------- products ----------
+function unitKey(p){ const u = p.unit || 'carton'; return ['carton', 'kg', 'person'].includes(u) ? u : 'other'; }
 function productForm(p = {}){
   openModal(p.id ? 'تعديل منتج' : 'منتج جديد', `
     <label><span>اسم المنتج</span><input name="name" required value="${esc(p.name)}"></label>
     <label><span>كود الصنف (اختياري)</span><input name="sku" value="${esc(p.sku)}"></label>
-    <label><span>وحدة البيع</span><select name="unit"><option value="carton" ${p.unit === 'kg' || p.unit === 'person' ? '' : 'selected'}>بالعدد (كرتون / قطعة)</option><option value="kg" ${p.unit === 'kg' ? 'selected' : ''}>بالوزن (كغ)</option><option value="person" ${p.unit === 'person' ? 'selected' : ''}>بالفرد (مناسبات / وجبات)</option></select></label>
+    <label><span>التصنيف (مثل تمور، ألبان، عصائر)</span><input name="cat" list="catList" value="${esc(p.cat)}"></label>
+    <datalist id="catList">${[...new Set(db.products.map(x => x.cat).filter(Boolean))].map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+    <label><span>وحدة البيع</span><select name="unit">
+      <option value="carton" ${unitKey(p) === 'carton' ? 'selected' : ''}>بالعدد (قطعة / علبة / كرتون)</option>
+      <option value="kg" ${unitKey(p) === 'kg' ? 'selected' : ''}>بالوزن (كغ)</option>
+      <option value="person" ${unitKey(p) === 'person' ? 'selected' : ''}>بالفرد</option>
+      <option value="other" ${unitKey(p) === 'other' ? 'selected' : ''}>وحدة أخرى</option>
+    </select></label>
+    <label><span>اسم الوحدة الأخرى (مثل لتر، كيس، علبة)</span><input name="unitText" value="${unitKey(p) === 'other' ? esc(p.unit) : ''}"></label>
     <div class="grid2">
       <label><span>سعر الشراء</span><input name="cost" type="number" min="0" step="1" required value="${p.cost ?? ''}"></label>
       <label><span>سعر البيع</span><input name="price" type="number" min="0" step="1" required value="${p.price ?? ''}"></label>
@@ -624,7 +688,7 @@ function productForm(p = {}){
       <label><span>حد التنبيه</span><input name="min" type="number" min="0" step="1" required value="${p.min ?? 5}"></label>
     </div>`, d => {
       const obj = {
-        name: d.name.trim(), sku: (d.sku || '').trim(), unit: ['kg', 'person'].includes(d.unit) ? d.unit : 'carton',
+        name: d.name.trim(), sku: (d.sku || '').trim(), unit: d.unit === 'other' ? ((d.unitText || '').trim() || 'carton') : (['kg', 'person'].includes(d.unit) ? d.unit : 'carton'), cat: (d.cat || '').trim(),
         cost: num(d.cost), price: num(d.price),
         qty: Math.max(0, Math.floor(num(d.qty))), min: Math.max(0, Math.floor(num(d.min)))
       };
@@ -755,6 +819,7 @@ const handlers = {
       save(); render(); toast('تمت إضافة المورد');
     }),
   openInvoice: ({id}) => { S.invSale = id; S.view = 'invoice'; render(); },
+  ledgerKind: ({k}) => { S.ledgerKind = k; render(); },
   printInvoice: () => window.print(),
   addCustomer: () => customerForm(),
   payDebt: ({id}) => {
@@ -825,6 +890,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'custSel') S.custId = e.target.value;
   else if (e.target.id === 'suppSel') S.pSupp = e.target.value;
+  if (e.target.id === 'ledgerQ') { S.ledgerQ = e.target.value; render(); }
   else if (e.target.dataset.kind && e.target.name === 'pid') {
     $('#mBody').innerHTML = lineModalBody(e.target.dataset.kind, db.products.find(x => x.id === e.target.value));
   }
