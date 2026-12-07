@@ -12,14 +12,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* Phone-first theme taken from the reference screens: teal primary, mint highlights, white cards, soft borders. */
+/* CODEVIE identity: navy primary, gold highlights, green for positive states, sand surfaces. Layout follows the phone reference. */
 :root{
-  --bg:#F2F7F5; --surface:#ffffff; --ink:#0E2F2B; --muted:#6C7F7B; --line:#E1ECE8; --gold:#F4B740; --gold-soft:#FFF4DA;
-  --accent:#0B7A69; --accent-soft:#E3F3EE;
-  --good:#0B7A69; --good-soft:#E3F3EE;
-  --warn:#9A6200; --warn-soft:#FFF1D6;
-  --bad:#D03B3B; --bad-soft:#FDE9E9;
-  --radius:18px; --shadow:0 1px 2px rgba(14,47,43,.04),0 4px 14px rgba(14,47,43,.05);
+  --bg:#F5EFE4; --surface:#ffffff; --ink:#0B1F3A; --muted:#5B6B82; --line:#E3DBCB; --gold:#F2B33D; --gold-soft:#FCEFD0;
+  --accent:#0B1F3A; --accent-soft:#E6EBF3;
+  --good:#00704A; --good-soft:#E2F4EA;
+  --warn:#8A5A00; --warn-soft:#FCEFD0;
+  --bad:#c53030; --bad-soft:#fde8e8;
+  --radius:18px; --shadow:0 1px 2px rgba(11,31,58,.06),0 4px 14px rgba(11,31,58,.05);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -28,15 +28,15 @@ body{font-family:"JetBrains Mono",Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;bac
 button,input,select{font:inherit;color:inherit}
 .app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
 header.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;color:var(--ink)}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:17px;font-weight:800}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;color:var(--ink);border-bottom:3px solid var(--gold);padding-bottom:2px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--gold);display:grid;place-items:center;font-size:17px;font-weight:800}
 .svg{width:22px;height:22px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ibtn{width:40px;height:40px;border-radius:12px;border:0;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;cursor:pointer;padding:0}
 #title{font-weight:700;color:var(--muted);font-size:15px}
 main{flex:1;overflow-y:auto;padding:16px 16px 100px}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;overflow-x:auto;gap:4px;background:#fff;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 16px rgba(14,47,43,.06)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;overflow-x:auto;gap:4px;background:#fff;border-top:3px solid var(--gold);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -4px 16px rgba(11,31,58,.06)}
 nav.bottom button{flex:1 0 66px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;padding:7px 4px;color:var(--muted);font-weight:700;font-size:11.5px;cursor:pointer;border-radius:14px;white-space:nowrap}
-nav.bottom button.on{color:var(--accent);background:var(--accent-soft)}
+nav.bottom button.on{color:var(--ink);background:var(--accent-soft);box-shadow:inset 0 3px 0 var(--gold)}
 .card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 .hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
