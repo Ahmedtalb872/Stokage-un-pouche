@@ -70,6 +70,26 @@ label>span{display:block;margin-bottom:6px}
 .modal{background:var(--surface);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px;max-height:90%;overflow-y:auto}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
+@media (min-width:768px){
+  .app{max-width:1120px}
+  header.top{padding:16px 28px}
+  nav.bottom{position:static;order:1;max-width:none;margin:0;align-self:stretch;border-top:0;border-bottom:1px solid var(--line);padding:8px 28px;grid-template-columns:repeat(6,auto);justify-content:start;gap:6px}
+  nav.bottom button{padding:10px 18px;font-size:15px}
+  main{order:2;padding:24px 28px 40px}
+  main .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}
+  main .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  main .list > .empty{grid-column:1/-1}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+  .pick{max-height:60vh}
+  .modal-bg{align-items:center}
+  .modal{border-radius:18px;max-height:85%}
+}
+@media (hover:hover){
+  .btn:hover:not(:disabled){filter:brightness(.95)}
+  nav.bottom button:hover{color:var(--ink)}
+  .item:hover{border-color:#cfc4ae}
+}
 </style>
 </head>
 <body>
@@ -267,12 +287,16 @@ function renderInvList(){
 
 function viewSell(){
   return `
-    <div class="card">
-      <input id="sellSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.sellSearch)}">
-      <div id="pickList" class="pick"></div>
-    </div>
-    <div class="section-head"><h2>السلة</h2></div>
-    <div id="cart"></div>`;
+    <div class="split">
+      <div class="card">
+        <input id="sellSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.sellSearch)}">
+        <div id="pickList" class="pick"></div>
+      </div>
+      <div>
+        <div class="section-head"><h2>السلة</h2></div>
+        <div id="cart"></div>
+      </div>
+    </div>`;
 }
 function renderSell(){ renderPick(); renderCart(); }
 function renderPick(){
