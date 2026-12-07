@@ -228,8 +228,8 @@ $('#mForm').addEventListener('submit', e => {
 const VIEWS = {
   home:    ['الرئيسية', viewHome],
   inv:     ['المخزون', viewInv],
-  sell:    ['بيع جديد', viewSell],
-  purchases: ['المشتريات', viewPurchases],
+  sell:    ['بيع جديد', () => viewInvoiceEditor('sale')],
+  purchases: ['المشتريات', () => viewInvoiceEditor('buy')],
   debts:   ['العملاء والديون', viewDebts],
   reports: ['التقارير', viewReports],
   invoice: ['فاتورة البيع', viewInvoice]
@@ -309,30 +309,60 @@ function renderInvList(){
     </div>`).join('') : '<div class="empty card">لا توجد منتجات مطابقة</div>';
 }
 
-function viewSell(){
+// Sales and purchases open as an invoice: a header, one line per product, and the totals.
+function viewInvoiceEditor(kind){
+  const isSale = kind === 'sale';
   return `
-    <div class="split">
-      <div class="card">
-        <input id="sellSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.sellSearch)}">
-        <div id="pickList" class="pick"></div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <div><div class="muted">${isSale ? 'فاتورة بيع جديدة' : 'فاتورة شراء جديدة'}</div>
+        <b style="font-size:17px">${today()}</b></div>
+        <span class="pill ${isSale ? 'good' : 'warn'}">${isSale ? 'بيع' : 'شراء'}</span>
       </div>
-      <div>
-        <div class="section-head"><h2>السلة</h2></div>
-        <div id="cart"></div>
-      </div>
+    </div>
+    <button class="btn primary block" data-act="addLine" data-kind="${kind}" style="margin-bottom:12px">+ إضافة منتج للفاتورة</button>
+    ${isSale ? '<div id="cart"></div>' : '<div id="pCart"></div>' + viewPurchases()}`;
+}
+// Product information shown while a line is being added.
+function lineInfoHTML(p, kind){
+  const rate = kind === 'sale' ? `سعر البيع ${fmt(p.price)}` : `آخر سعر شراء ${fmt(p.cost)}`;
+  return `<div style="font-weight:700">${esc(p.name)}</div>
+    <div class="muted">الكود: ${esc(p.sku || 'بدون كود')} · الوحدة: ${isKg(p) ? 'بالوزن (كغ)' : 'بالعدد'}</div>
+    <div class="muted">المخزون: ${p.qty} · ${rate}</div>`;
+}
+function lineModalBody(kind, p){
+  if (!p) return '<p class="muted">لا توجد منتجات</p>';
+  const kg = isKg(p);
+  return `
+    <label><span>المنتج</span><select name="pid" data-kind="${kind}">${db.products.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <div class="card" style="padding:12px;margin-bottom:12px">${lineInfoHTML(p, kind)}</div>
+    <div class="fields">
+      <label><span>${kg ? 'عدد الكراتين' : 'الكمية'}</span><input name="qty" type="number" min="1" step="1" required value="1"></label>
+      ${kg ? '<label><span>الوزن الصافي (كغ)</span><input name="net" type="number" min="0" step="0.1" required></label>' : ''}
+      <label><span>${kind === 'sale' ? 'سعر البيع' : 'سعر الشراء'} ${kg ? 'للكغ' : 'للوحدة'}</span><input name="price" type="number" min="0" step="1" required value="${kind === 'sale' ? p.price : p.cost}"></label>
     </div>`;
 }
-function renderSell(){ renderPick(); renderCart(); }
-function renderPick(){
-  const q = S.sellSearch.trim().toLowerCase();
-  const list = db.products.filter(p => !q || (p.name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 15);
-  $('#pickList').innerHTML = list.length ? list.map(p => `
-    <div class="pick-row row">
-      <div><div style="font-weight:700">${esc(p.name)}</div>
-      <div class="muted">${fmt(p.price)} · متوفر ${p.qty}</div></div>
-      <button class="btn ${S.cart.some(c => c.pid === p.id) ? 'ghost' : 'primary'} sm" data-act="addCart" data-id="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.qty <= 0 ? 'نفد' : 'إضافة'}</button>
-    </div>`).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
+function openLineModal(kind){
+  if (!db.products.length) return toast('أضف منتجا أولا');
+  openModal(kind === 'sale' ? 'إضافة منتج للبيع' : 'إضافة منتج للشراء', lineModalBody(kind, db.products[0]), d => {
+    const p = db.products.find(x => x.id === d.pid);
+    if (!p) return 'اختر منتجا';
+    const q = Math.floor(num(d.qty));
+    if (q < 1) return 'أدخل كمية صحيحة';
+    if (isKg(p) && !(num(d.net) > 0)) return 'أدخل الوزن الصافي';
+    if (!(num(d.price) >= 0)) return 'أدخل سعرا صحيحا';
+    if (kind === 'sale') {
+      if (S.cart.some(c => c.pid === p.id)) return 'المنتج موجود في الفاتورة';
+      if (q > p.qty) return `المتوفر من ${p.name} هو ${p.qty} فقط`;
+      S.cart.push({pid:p.id, qty:q, net:num(d.net), price:num(d.price)});
+    } else {
+      if (S.pcart.some(c => c.pid === p.id)) return 'المنتج موجود في الفاتورة';
+      S.pcart.push({pid:p.id, qty:q, net:num(d.net), cost:num(d.price)});
+    }
+    render();
+  }, 'إضافة للفاتورة');
 }
+
 function isKg(p){ return !!p && p.unit === 'kg'; }
 // Amount of one line: by net weight for weight-based items, otherwise by count.
 function lineAmount(c, p, rate){ return isKg(p) ? num(c.net) * num(rate) : num(c.qty) * num(rate); }
@@ -405,43 +435,18 @@ function viewPurchases(){
   const list = db.purchases.filter(inPeriod);
   const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
   return `
-    <div class="seg" style="margin-bottom:12px">
-      ${btn('today', 'اليوم')}${btn('week', 'آخر 7 أيام')}${btn('all', 'الكل')}
-    </div>
-    <button class="btn ghost block" data-act="addSupplier" style="margin-bottom:12px">+ مورد جديد</button>
+    <div class="section-head"><h2>سجل المشتريات</h2></div>
+    <div class="seg" style="margin-bottom:12px">${btn('today', 'اليوم')}${btn('week', 'آخر 7 أيام')}${btn('all', 'الكل')}</div>
     <div class="card row" style="margin-bottom:12px">
       <span class="muted">إجمالي المشتريات</span><b style="font-size:20px">${fmt(sum(list, 'total'))}</b>
     </div>
-    <div class="split">
-      <div class="card">
-        <input id="pSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.pSearch)}">
-        <div id="pPick" class="pick"></div>
-      </div>
-      <div>
-        <div class="section-head"><h2>سلة الشراء</h2></div>
-        <div id="pCart"></div>
-      </div>
-    </div>
-    <div class="section-head"><h2>سجل المشتريات</h2></div>
+    <button class="btn ghost block" data-act="addSupplier" style="margin-bottom:12px">+ مورد جديد</button>
     <div class="list">${list.length ? [...list].reverse().map(x => `
       <div class="item row">
         <div><div style="font-weight:700">${esc(x.name)}</div>
         <div class="muted">${x.date} · ${x.unit === 'kg' ? x.net + ' كغ' : x.qty + ' وحدة'} × ${fmt(x.cost)}${x.supplier ? ' · ' + esc(x.supplier) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
         <b>${fmt(x.total)}</b>
       </div>`).join('') : '<div class="empty card">لا توجد مشتريات في هذه الفترة</div>'}</div>`;
-}
-function renderPurchases(){ renderPPick(); renderPCart(); }
-function renderPPick(){
-  const q = S.pSearch.trim().toLowerCase();
-  const list = db.products.filter(p => !q || (p.name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 15);
-  $('#pPick').innerHTML = list.length ? list.map(p => {
-    const added = S.pcart.some(c => c.pid === p.id);
-    return `<div class="pick-row row">
-      <div><div style="font-weight:700">${esc(p.name)}</div>
-      <div class="muted">سعر الشراء ${fmt(p.cost)} · متوفر ${p.qty}</div></div>
-      <button class="btn ${added ? 'ghost' : 'primary'} sm" data-act="addPCart" data-id="${p.id}" ${added ? 'disabled' : ''}>${added ? 'مضاف' : 'إضافة'}</button>
-    </div>`;
-  }).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
 }
 function purchaseTotal(){
   return S.pcart.reduce((a, c) => { const p = db.products.find(x => x.id === c.pid); return p ? a + lineAmount(c, p, c.cost) : a; }, 0);
@@ -588,8 +593,8 @@ function render(){
   $('#main').innerHTML = fn();
   document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   if (S.view === 'inv') renderInvList();
-  if (S.view === 'sell') renderSell();
-  if (S.view === 'purchases') renderPurchases();
+  if (S.view === 'sell') renderCart();
+  if (S.view === 'purchases') renderPCart();
   $('#main').scrollTop = 0;
 }
 
@@ -664,14 +669,8 @@ const handlers = {
     }, 'حذف');
   },
 
-  addCart: ({id}) => {
-    const p = db.products.find(x => x.id === id);
-    if (!p || S.cart.some(c => c.pid === id)) return;
-    if (p.qty <= 0) return toast('المنتج نفد من المخزون');
-    S.cart.push({pid:id, qty:1, net:0, price:p.price});
-    renderSell();
-  },
-  cartRemove: ({id}) => { S.cart = S.cart.filter(c => c.pid !== id); renderSell(); },
+  addLine: ({kind}) => openLineModal(kind),
+  cartRemove: ({id}) => { S.cart = S.cart.filter(c => c.pid !== id); renderCart(); },
   pay: ({p}) => { S.pay = p; S.paid = ''; renderCart(); },
   checkout: () => {
     if (!S.cart.length) return toast('السلة فارغة');
@@ -708,13 +707,7 @@ const handlers = {
     S.cart = []; S.paid = ''; S.custId = ''; S.pay = 'cash'; S.saleNote = '';
     save(); render(); toast('تم تسجيل البيع');
   },
-  addPCart: ({id}) => {
-    const p = db.products.find(x => x.id === id);
-    if (!p || S.pcart.some(c => c.pid === id)) return;
-    S.pcart.push({pid:id, qty:1, net:0, cost:p.cost});
-    renderPurchases();
-  },
-  pRemove: ({id}) => { S.pcart = S.pcart.filter(c => c.pid !== id); renderPurchases(); },
+  pRemove: ({id}) => { S.pcart = S.pcart.filter(c => c.pid !== id); renderPCart(); },
   checkoutPurchase: () => {
     const items = S.pcart.filter(c => db.products.some(p => p.id === c.pid));
     if (!items.length) return toast('سلة الشراء فارغة');
@@ -795,9 +788,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'invSearch') { S.invSearch = t.value; renderInvList(); }
-  else if (t.id === 'sellSearch') { S.sellSearch = t.value; renderPick(); }
   else if (t.id === 'paidIn') { S.paid = t.value; }
-  else if (t.id === 'pSearch') { S.pSearch = t.value; renderPPick(); }
   else if (t.id === 'pNote') { S.pNote = t.value; }
   else if (t.id === 'saleNote') { S.saleNote = t.value; }
   else if (t.dataset.sc || t.dataset.pc) {
@@ -815,6 +806,9 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'custSel') S.custId = e.target.value;
   else if (e.target.id === 'suppSel') S.pSupp = e.target.value;
+  else if (e.target.dataset.kind && e.target.name === 'pid') {
+    $('#mBody').innerHTML = lineModalBody(e.target.dataset.kind, db.products.find(x => x.id === e.target.value));
+  }
   else if (e.target.dataset.inv) {
     const k = e.target.dataset.inv;
     db.invoice = Object.assign(invCfg(), {[k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value});
