@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الفخامة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: single-column phone app, mint background, white cards, teal accent, bottom navigation. */
+:root{
+  --bg:#eef6f3; --surface:#ffffff; --ink:#14302b; --muted:#5f7a73; --line:#d6e6e0;
+  --accent:#00806f; --accent-soft:#dcf1ec;
+  --good:#1f8a4c; --good-soft:#e2f5ea;
+  --warn:#9a6212; --warn-soft:#fdf3dc;
+  --bad:#c53030; --bad-soft:#fde8e8;
+  --radius:14px; --shadow:0 1px 2px rgba(20,48,43,.06),0 4px 14px rgba(20,48,43,.05);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Tajawal,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:20px;color:var(--accent)}
+#title{font-weight:700;color:var(--muted);font-size:15px}
+main{flex:1;overflow-y:auto;padding:16px 16px 100px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 8px;z-index:5}
+nav.bottom button{border:0;background:none;padding:8px 2px;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;border-radius:10px}
+nav.bottom button.on{color:var(--accent);background:var(--accent-soft)}
+.card,.item{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.hero .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat .label{color:var(--muted);font-size:14px}
+.stat .value{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.list{display:flex;flex-direction:column;gap:10px}
+.muted{color:var(--muted);font-size:14px}
+.empty{text-align:center;color:var(--muted);padding:24px}
+h2{font-size:18px;margin:0}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:9px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.block{width:100%}
+.icon{border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--muted);padding:4px 8px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;margin-bottom:12px;color:var(--muted);font-size:14px}
+label>span{display:block;margin-bottom:6px}
+.seg{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:9px;cursor:pointer;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+.pick{max-height:300px;overflow-y:auto;margin-top:10px}
+.pick-row{padding:10px 0;border-bottom:1px solid var(--line)}
+.modal-bg{position:fixed;inset:0;background:rgba(10,30,26,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px;max-height:90%;overflow-y:auto}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">الفخامة</div>
+    <div id="title"></div>
+  </header>
+
+  <main id="main"></main>
+
+  <nav class="bottom">
+    <button data-act="go" data-v="home">الرئيسية</button>
+    <button data-act="go" data-v="inv">المخزون</button>
+    <button data-act="go" data-v="sell">بيع جديد</button>
+    <button data-act="go" data-v="debts">العملاء</button>
+    <button data-act="go" data-v="reports">التقارير</button>
+  </nav>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="row" style="margin-bottom:12px">
+      <h2 id="mTitle"></h2>
+      <button type="button" class="icon" data-act="closeModal" aria-label="إغلاق">✕</button>
+    </div>
+    <form id="mForm">
+      <div id="mBody"></div>
+      <div class="row" style="gap:8px;margin-top:14px">
+        <button type="button" class="btn ghost" data-act="closeModal" style="flex:1">إلغاء</button>
+        <button type="submit" class="btn primary" id="mSave" style="flex:1">حفظ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'stockmgr.v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = n => Number(n) || 0;
+const fmt = n => num(n).toLocaleString('en-US') + ' MRU';
+const today = () => new Date().toLocaleDateString('sv-SE');
+const nowTime = () => new Date().toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const sum = (arr, k) => arr.reduce((a, x) => a + num(x[k]), 0);
+
+// ---------- data ----------
+let db;
+try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
+db = Object.assign({products:[], customers:[], sales:[], purchases:[], payments:[]}, db || {});
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('تعذر حفظ البيانات في هذا المتصفح'); } }
+function seed(){
+  // Sample data so the app opens in a realistic state. Delete it from "التقارير" > مسح كل البيانات.
+  const p = (name, sku, cost, price, qty, min) => ({id:uid(), name, sku, cost, price, qty, min});
+  db.products = [
+    p('أرز بسمتي 5 كغ', 'R-001', 1200, 1600, 24, 5),
+    p('زيت عباد الشمس 1 لتر', 'O-002', 250, 320, 3, 6),
+    p('سكر 1 كغ', 'S-003', 150, 200, 40, 10),
+    p('شاي أخضر 100 غ', 'T-004', 80, 120, 0, 5)
+  ];
+  db.customers = [{id:uid(), name:'عميل تجريبي', phone:'', balance:0}];
+  db.seeded = true;
+  save();
+}
+if (!db.seeded && !db.products.length) seed();
+
+function stockState(p){ return p.qty <= 0 ? 'out' : (p.qty <= p.min ? 'low' : 'ok'); }
+function stockPill(p){
+  const s = stockState(p);
+  return s === 'out' ? '<span class="pill bad">نفد</span>'
+       : s === 'low' ? '<span class="pill warn">منخفض</span>'
+       : '<span class="pill good">متوفر</span>';
+}
+function cashbox(){
+  // Cash sales received + debt payments received - purchases (purchases are treated as paid in cash)
+  return sum(db.sales, 'paid') + sum(db.payments, 'amount') - sum(db.purchases, 'total');
+}
+function inPeriod(x){
+  if (S.period === 'all') return true;
+  if (S.period === 'today') return x.date === today();
+  const d = new Date(); d.setDate(d.getDate() - 6);
+  return x.date >= d.toLocaleDateString('sv-SE');
+}
+
+// ---------- state & helpers ----------
+const S = {view:'home', invFilter:'all', invSearch:'', sellSearch:'', cart:[], custId:'', pay:'cash', paid:'', period:'today'};
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2200);
+}
+let modalSave = null;
+function openModal(title, body, onSave, saveLabel = 'حفظ'){
+  $('#mTitle').textContent = title;
+  $('#mBody').innerHTML = body;
+  $('#mSave').textContent = saveLabel;
+  modalSave = onSave;
+  $('#modal').classList.add('open');
+  const first = $('#mBody input, #mBody select');
+  if (first) setTimeout(() => first.focus(), 50);
+}
+function closeModal(){ $('#modal').classList.remove('open'); modalSave = null; }
+$('#mForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(e.target).entries());
+  const err = modalSave ? modalSave(d) : null;
+  if (err) toast(err); else closeModal();
+});
+
+// ---------- views ----------
+const VIEWS = {
+  home:    ['الرئيسية', viewHome],
+  inv:     ['المخزون', viewInv],
+  sell:    ['بيع جديد', viewSell],
+  debts:   ['العملاء والديون', viewDebts],
+  reports: ['التقارير', viewReports]
+};
+
+function viewHome(){
+  const t = today();
+  const todays = db.sales.filter(s => s.date === t);
+  const low = db.products.filter(p => stockState(p) !== 'ok');
+  const debt = sum(db.customers, 'balance');
+  const recent = [...db.sales].reverse().slice(0, 5);
+  return `
+    <div class="card hero">
+      <div class="muted">مبيعات اليوم</div>
+      <div class="big">${fmt(sum(todays, 'total'))}</div>
+      <div class="muted" style="margin-bottom:12px">${todays.length} فاتورة</div>
+      <button class="btn primary block" data-act="go" data-v="sell">+ بيع جديد</button>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card stat"><div class="label">الصندوق</div><div class="value">${fmt(cashbox())}</div></div>
+      <div class="card stat"><div class="label">ديون العملاء</div><div class="value">${fmt(debt)}</div></div>
+      <div class="card stat"><div class="label">عدد المنتجات</div><div class="value">${db.products.length}</div></div>
+      <div class="card stat"><div class="label">مخزون منخفض</div><div class="value" style="color:var(--warn)">${low.length}</div></div>
+    </div>
+    <div class="section-head"><h2>تنبيهات المخزون</h2></div>
+    <div class="list">${low.length ? low.slice(0, 8).map(p => `
+      <div class="item row">
+        <div><div style="font-weight:700">${esc(p.name)}</div>
+        <div class="muted">الكمية ${p.qty} · الحد الأدنى ${p.min}</div></div>
+        ${stockPill(p)}
+      </div>`).join('') : '<div class="empty card">المخزون بحالة جيدة</div>'}
+    </div>
+    <div class="section-head"><h2>آخر الفواتير</h2></div>
+    <div class="list">${recent.length ? recent.map(saleRow).join('') : '<div class="empty card">لا توجد فواتير بعد</div>'}</div>`;
+}
+function saleRow(s){
+  return `<div class="item row">
+    <div><div style="font-weight:700">${esc(s.customerName)}</div>
+    <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'دين' : 'نقدي'}</div></div>
+    <b>${fmt(s.total)}</b></div>`;
+}
+
+function viewInv(){
+  return `
+    <input id="invSearch" placeholder="ابحث باسم المنتج أو الرمز" value="${esc(S.invSearch)}" style="margin-bottom:12px">
+    <div class="seg" style="margin-bottom:12px">
+      <button data-act="invFilter" data-f="all" class="${S.invFilter === 'all' ? 'on' : ''}">الكل</button>
+      <button data-act="invFilter" data-f="low" class="${S.invFilter === 'low' ? 'on' : ''}">منخفض / نفد</button>
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <button class="btn primary" data-act="addProduct" style="flex:1">+ منتج جديد</button>
+      <button class="btn ghost" data-act="receive" style="flex:1">استلام بضاعة</button>
+    </div>
+    <div id="invList" class="list"></div>`;
+}
+function renderInvList(){
+  const q = S.invSearch.trim().toLowerCase();
+  const list = db.products.filter(p =>
+    (!q || (p.name + ' ' + p.sku).toLowerCase().includes(q)) &&
+    (S.invFilter === 'all' || stockState(p) !== 'ok'));
+  $('#invList').innerHTML = list.length ? list.map(p => `
+    <div class="item">
+      <div class="row">
+        <div><div style="font-weight:700">${esc(p.name)}</div><div class="muted">${esc(p.sku || 'بدون رمز')}</div></div>
+        ${stockPill(p)}
+      </div>
+      <div class="muted" style="margin-top:8px">
+        الكمية <b style="color:var(--ink)">${p.qty}</b> ·
+        سعر البيع <b style="color:var(--ink)">${fmt(p.price)}</b> ·
+        سعر الشراء <b style="color:var(--ink)">${fmt(p.cost)}</b>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px">
+        <button class="btn ghost sm" data-act="editProduct" data-id="${p.id}">تعديل</button>
+        <button class="btn ghost sm" data-act="delProduct" data-id="${p.id}">حذف</button>
+      </div>
+    </div>`).join('') : '<div class="empty card">لا توجد منتجات مطابقة</div>';
+}
+
+function viewSell(){
+  return `
+    <div class="card">
+      <input id="sellSearch" placeholder="ابحث عن منتج لإضافته" value="${esc(S.sellSearch)}">
+      <div id="pickList" class="pick"></div>
+    </div>
+    <div class="section-head"><h2>السلة</h2></div>
+    <div id="cart"></div>`;
+}
+function renderSell(){ renderPick(); renderCart(); }
+function renderPick(){
+  const q = S.sellSearch.trim().toLowerCase();
+  const list = db.products.filter(p => !q || (p.name + ' ' + p.sku).toLowerCase().includes(q)).slice(0, 15);
+  $('#pickList').innerHTML = list.length ? list.map(p => `
+    <div class="pick-row row">
+      <div><div style="font-weight:700">${esc(p.name)}</div>
+      <div class="muted">${fmt(p.price)} · متوفر ${p.qty}</div></div>
+      <button class="btn ${S.cart.some(c => c.pid === p.id) ? 'ghost' : 'primary'} sm" data-act="addCart" data-id="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.qty <= 0 ? 'نفد' : 'إضافة'}</button>
+    </div>`).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
+}
+function renderCart(){
+  const el = $('#cart');
+  if (!S.cart.length){ el.innerHTML = '<div class="empty card">السلة فارغة</div>'; return; }
+  let total = 0;
+  const rows = S.cart.map(c => {
+    const p = db.products.find(x => x.id === c.pid);
+    if (!p) return '';
+    const line = c.qty * p.price; total += line;
+    return `<div class="item row" style="margin-bottom:10px">
+      <div style="flex:1"><div style="font-weight:700">${esc(p.name)}</div>
+      <div class="muted">${fmt(p.price)} × ${c.qty} = <b style="color:var(--ink)">${fmt(line)}</b></div></div>
+      <div class="qty">
+        <button data-act="cartQty" data-id="${p.id}" data-d="-1">−</button>
+        <b>${c.qty}</b>
+        <button data-act="cartQty" data-id="${p.id}" data-d="1">+</button>
+      </div></div>`;
+  }).join('');
+  const custOpts = db.customers.map(c =>
+    `<option value="${c.id}" ${c.id === S.custId ? 'selected' : ''}>${esc(c.name)}${c.balance > 0 ? ' — دين ' + fmt(c.balance) : ''}</option>`).join('');
+  el.innerHTML = rows + `
+    <div class="card">
+      <div class="row"><span class="muted">الإجمالي</span><b style="font-size:22px">${fmt(total)}</b></div>
+      <div class="seg" style="margin:12px 0">
+        <button data-act="pay" data-p="cash" class="${S.pay === 'cash' ? 'on' : ''}">نقدي</button>
+        <button data-act="pay" data-p="credit" class="${S.pay === 'credit' ? 'on' : ''}">دين (آجل)</button>
+      </div>
+      <label><span>العميل</span>
+        <select id="custSel"><option value="">زبون بدون حساب</option>${custOpts}</select>
+      </label>
+      ${S.pay === 'credit' ? `<label><span>المبلغ المدفوع الآن</span>
+        <input id="paidIn" type="number" min="0" step="1" value="${esc(S.paid)}" placeholder="0"></label>` : ''}
+      <button class="btn primary block" data-act="checkout">تأكيد البيع</button>
+    </div>`;
+}
+
+function viewDebts(){
+  const debt = sum(db.customers, 'balance');
+  return `
+    <div class="card row" style="margin-bottom:12px">
+      <span class="muted">إجمالي الديون عند العملاء</span><b style="font-size:20px">${fmt(debt)}</b>
+    </div>
+    <button class="btn primary block" data-act="addCustomer">+ عميل جديد</button>
+    <div class="list" style="margin-top:12px">${db.customers.length ? db.customers.map(c => `
+      <div class="item">
+        <div class="row">
+          <div><div style="font-weight:700">${esc(c.name)}</div><div class="muted">${esc(c.phone || 'بدون هاتف')}</div></div>
+          <div style="text-align:left"><div class="muted">الدين</div>
+          <b style="color:${c.balance > 0 ? 'var(--bad)' : 'var(--good)'}">${fmt(c.balance)}</b></div>
+        </div>
+        <div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px;flex-wrap:wrap">
+          <button class="btn primary sm" data-act="payDebt" data-id="${c.id}" ${c.balance <= 0 ? 'disabled' : ''}>تسجيل دفعة</button>
+          <button class="btn ghost sm" data-act="custHistory" data-id="${c.id}">السجل</button>
+          <button class="btn ghost sm" data-act="delCustomer" data-id="${c.id}">حذف</button>
+        </div>
+      </div>`).join('') : '<div class="empty card">لا يوجد عملاء</div>'}</div>`;
+}
+
+function viewReports(){
+  const sales = db.sales.filter(inPeriod);
+  const purch = db.purchases.filter(inPeriod);
+  const pays = db.payments.filter(inPeriod);
+  const revenue = sum(sales, 'total');
+  const cost = sum(sales, 'cost');
+  const agg = {};
+  sales.forEach(s => s.items.forEach(i => {
+    agg[i.name] = agg[i.name] || {q:0, t:0};
+    agg[i.name].q += i.qty; agg[i.name].t += i.qty * i.price;
+  }));
+  const top = Object.entries(agg).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
+  const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
+  return `
+    <div class="seg" style="margin-bottom:12px">
+      ${btn('today', 'اليوم')}${btn('week', 'آخر 7 أيام')}${btn('all', 'الكل')}
+    </div>
+    <div class="grid2">
+      <div class="card stat"><div class="label">عدد الفواتير</div><div class="value">${sales.length}</div></div>
+      <div class="card stat"><div class="label">المبيعات</div><div class="value">${fmt(revenue)}</div></div>
+      <div class="card stat"><div class="label">الربح التقديري</div><div class="value" style="color:var(--good)">${fmt(revenue - cost)}</div></div>
+      <div class="card stat"><div class="label">المشتريات</div><div class="value">${fmt(sum(purch, 'total'))}</div></div>
+      <div class="card stat"><div class="label">تحصيل ديون</div><div class="value">${fmt(sum(pays, 'amount'))}</div></div>
+    </div>
+    <div class="section-head"><h2>الأكثر مبيعا</h2></div>
+    <div class="list">${top.length ? top.map(([name, v]) => `
+      <div class="item row"><div><div style="font-weight:700">${esc(name)}</div><div class="muted">${v.q} قطعة</div></div><b>${fmt(v.t)}</b></div>`).join('')
+      : '<div class="empty card">لا توجد مبيعات في هذه الفترة</div>'}</div>
+    <div class="section-head"><h2>آخر الفواتير</h2></div>
+    <div class="list">${sales.length ? [...sales].reverse().slice(0, 20).map(saleRow).join('') : '<div class="empty card">لا توجد فواتير</div>'}</div>
+    <button class="btn ghost block" data-act="reset" style="margin-top:20px;color:var(--bad)">مسح كل البيانات</button>`;
+}
+
+// ---------- render ----------
+function render(){
+  const [title, fn] = VIEWS[S.view];
+  $('#title').textContent = title;
+  $('#main').innerHTML = fn();
+  document.querySelectorAll('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  if (S.view === 'inv') renderInvList();
+  if (S.view === 'sell') renderSell();
+  $('#main').scrollTop = 0;
+}
+
+// ---------- products ----------
+function productForm(p = {}){
+  openModal(p.id ? 'تعديل منتج' : 'منتج جديد', `
+    <label><span>اسم المنتج</span><input name="name" required value="${esc(p.name)}"></label>
+    <label><span>الرمز (اختياري)</span><input name="sku" value="${esc(p.sku)}"></label>
+    <div class="grid2">
+      <label><span>سعر الشراء</span><input name="cost" type="number" min="0" step="1" required value="${p.cost ?? ''}"></label>
+      <label><span>سعر البيع</span><input name="price" type="number" min="0" step="1" required value="${p.price ?? ''}"></label>
+      <label><span>الكمية الحالية</span><input name="qty" type="number" min="0" step="1" required value="${p.qty ?? 0}"></label>
+      <label><span>حد التنبيه</span><input name="min" type="number" min="0" step="1" required value="${p.min ?? 5}"></label>
+    </div>`, d => {
+      const obj = {
+        name: d.name.trim(), sku: (d.sku || '').trim(),
+        cost: num(d.cost), price: num(d.price),
+        qty: Math.max(0, Math.floor(num(d.qty))), min: Math.max(0, Math.floor(num(d.min)))
+      };
+      if (!obj.name) return 'اكتب اسم المنتج';
+      if (p.id) Object.assign(p, obj); else db.products.push({id:uid(), ...obj});
+      save(); render(); toast('تم الحفظ');
+    });
+}
+
+function receiveForm(){
+  if (!db.products.length) return toast('أضف منتجا أولا');
+  openModal('استلام بضاعة', `
+    <label><span>المنتج</span>
+      <select name="pid">${db.products.map(p => `<option value="${p.id}">${esc(p.name)} (متوفر ${p.qty})</option>`).join('')}</select></label>
+    <div class="grid2">
+      <label><span>الكمية</span><input name="qty" type="number" min="1" step="1" required value="1"></label>
+      <label><span>سعر الشراء للوحدة</span><input name="cost" type="number" min="0" step="1" required></label>
+    </div>`, d => {
+      const p = db.products.find(x => x.id === d.pid);
+      const q = Math.floor(num(d.qty));
+      if (!p || q < 1) return 'أدخل كمية صحيحة';
+      const cost = num(d.cost);
+      p.qty += q;
+      if (cost > 0) p.cost = cost;
+      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, qty:q, cost, total:q * cost});
+      save(); render(); toast('تم استلام البضاعة');
+    });
+}
+
+// ---------- customers ----------
+function customerForm(){
+  openModal('عميل جديد', `
+    <label><span>الاسم</span><input name="name" required></label>
+    <label><span>الهاتف (اختياري)</span><input name="phone" inputmode="tel"></label>`, d => {
+      if (!d.name.trim()) return 'اكتب اسم العميل';
+      db.customers.push({id:uid(), name:d.name.trim(), phone:(d.phone || '').trim(), balance:0});
+      save(); render(); toast('تمت إضافة العميل');
+    });
+}
+
+// ---------- actions ----------
+const handlers = {
+  go: ({v}) => { S.view = v; render(); },
+  invFilter: ({f}) => { S.invFilter = f; render(); },
+  period: ({p}) => { S.period = p; render(); },
+  closeModal,
+  addProduct: () => productForm(),
+  editProduct: ({id}) => productForm(db.products.find(x => x.id === id)),
+  receive: () => receiveForm(),
+  delProduct: ({id}) => {
+    const p = db.products.find(x => x.id === id);
+    openModal('حذف المنتج', `<p>هل تريد حذف <b>${esc(p.name)}</b>؟ الفواتير القديمة تبقى كما هي.</p>`, () => {
+      db.products = db.products.filter(x => x.id !== id);
+      save(); render(); toast('تم الحذف');
+    }, 'حذف');
+  },
+
+  addCart: ({id}) => {
+    const p = db.products.find(x => x.id === id);
+    const c = S.cart.find(x => x.pid === id);
+    const n = (c ? c.qty : 0) + 1;
+    if (!p || n > p.qty) return toast('لا يوجد مخزون كاف');
+    if (c) c.qty = n; else S.cart.push({pid:id, qty:1});
+    renderSell();
+  },
+  cartQty: ({id, d}) => {
+    const c = S.cart.find(x => x.pid === id);
+    const p = db.products.find(x => x.id === id);
+    if (!c || !p) return;
+    const n = c.qty + Number(d);
+    if (n < 1) S.cart = S.cart.filter(x => x !== c);
+    else if (n > p.qty) return toast('لا يوجد مخزون كاف');
+    else c.qty = n;
+    renderSell();
+  },
+  pay: ({p}) => { S.pay = p; S.paid = ''; renderCart(); },
+  checkout: () => {
+    if (!S.cart.length) return toast('السلة فارغة');
+    const items = [];
+    let total = 0, cost = 0;
+    for (const c of S.cart) {
+      const p = db.products.find(x => x.id === c.pid);
+      if (!p) continue;
+      if (c.qty > p.qty) return toast(`المتوفر من ${p.name} هو ${p.qty} فقط`);
+      items.push({pid:p.id, name:p.name, qty:c.qty, price:p.price, cost:p.cost});
+      total += c.qty * p.price;
+      cost += c.qty * p.cost;
+    }
+    if (!items.length) return toast('لا توجد منتجات صالحة في السلة');
+    const cust = db.customers.find(c => c.id === S.custId);
+    let paid = total;
+    if (S.pay === 'credit') {
+      if (!cust) return toast('اختر عميلا للبيع بالدين');
+      paid = Math.min(total, Math.max(0, num(S.paid)));
+      cust.balance += total - paid;
+    }
+    items.forEach(i => { db.products.find(x => x.id === i.pid).qty -= i.qty; });
+    db.sales.push({
+      id:uid(), date:today(), time:nowTime(), items, total, cost, paid,
+      type:S.pay, customerId: cust ? cust.id : null, customerName: cust ? cust.name : 'زبون بدون حساب'
+    });
+    S.cart = []; S.paid = ''; S.custId = ''; S.pay = 'cash';
+    save(); render(); toast('تم تسجيل البيع');
+  },
+
+  addCustomer: () => customerForm(),
+  payDebt: ({id}) => {
+    const c = db.customers.find(x => x.id === id);
+    openModal('تسجيل دفعة — ' + c.name, `
+      <p class="muted">الدين الحالي: <b>${fmt(c.balance)}</b></p>
+      <label><span>المبلغ المدفوع</span><input name="amt" type="number" min="1" max="${c.balance}" step="1" required value="${c.balance}"></label>`, d => {
+        const a = Math.floor(num(d.amt));
+        if (a < 1) return 'أدخل مبلغا صحيحا';
+        if (a > c.balance) return 'المبلغ أكبر من الدين';
+        c.balance -= a;
+        db.payments.push({id:uid(), date:today(), customerId:c.id, amount:a});
+        save(); render(); toast('تم تسجيل الدفعة');
+      }, 'تسجيل');
+  },
+  custHistory: ({id}) => {
+    const c = db.customers.find(x => x.id === id);
+    const rows = [
+      ...db.sales.filter(s => s.customerId === id).map(s => ({date:s.date, text:`فاتورة ${fmt(s.total)} · مدفوع ${fmt(s.paid)}`})),
+      ...db.payments.filter(p => p.customerId === id).map(p => ({date:p.date, text:`دفعة ${fmt(p.amount)}`}))
+    ].sort((a, b) => b.date.localeCompare(a.date));
+    openModal('سجل — ' + c.name, rows.length
+      ? `<div class="list">${rows.map(r => `<div class="item row"><span>${esc(r.text)}</span><span class="muted">${r.date}</span></div>`).join('')}</div>`
+      : '<div class="empty">لا توجد حركات</div>', null, 'إغلاق');
+  },
+  delCustomer: ({id}) => {
+    const c = db.customers.find(x => x.id === id);
+    if (c.balance > 0) return toast('لا يمكن حذف عميل عليه دين');
+    openModal('حذف العميل', `<p>هل تريد حذف <b>${esc(c.name)}</b>؟ سجل فواته يبقى في التقارير.</p>`, () => {
+      db.customers = db.customers.filter(x => x.id !== id);
+      save(); render(); toast('تم الحذف');
+    }, 'حذف');
+  },
+
+  reset: () => openModal('مسح كل البيانات', '<p>سيتم حذف كل المنتجات والعملاء والفواتير من هذا المتصفح. لا يمكن التراجع.</p>', () => {
+    db = {products:[], customers:[], sales:[], purchases:[], payments:[], seeded:true};
+    save(); S.cart = []; render(); toast('تم مسح البيانات');
+  }, 'مسح')
+};
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal') { closeModal(); return; }
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = handlers[el.dataset.act];
+  if (fn) fn(el.dataset, el);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'invSearch') { S.invSearch = t.value; renderInvList(); }
+  else if (t.id === 'sellSearch') { S.sellSearch = t.value; renderPick(); }
+  else if (t.id === 'paidIn') { S.paid = t.value; }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'custSel') S.custId = e.target.value;
+});
+
+render();
+</script>
+</body>
+</html>
