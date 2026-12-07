@@ -69,6 +69,8 @@ label>span{display:block;margin-bottom:6px}
 .modal-bg.open{display:flex}
 .modal{background:var(--surface);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px;max-height:90%;overflow-y:auto}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20;max-width:90%}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.fields label{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tablets and desktops: top tab bar, wider content, two-column lists and sales layout. Phones keep the bottom bar. */
 @media (min-width:768px){
@@ -245,7 +247,8 @@ function viewHome(){
 function saleRow(s){
   return `<div class="item row">
     <div><div style="font-weight:700">${esc(s.customerName)}</div>
-    <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'دين' : 'نقدي'}${s.note ? ' · ' + esc(s.note) : ''}</div></div>
+    <div class="muted">${s.date} ${esc(s.time || '')} · ${s.type === 'credit' ? 'مدين' : 'نقدي'}${s.note ? ' · ' + esc(s.note) : ''}</div>
+    <div class="muted" style="font-size:13px">${(s.items || []).map(i => `${esc(i.name)}: ${i.unit === 'kg' ? i.net + ' كغ' : i.qty + ' ×'} @ ${fmt(i.price)}`).join(' · ')}</div></div>
     <b>${fmt(s.total)}</b></div>`;
 }
 
@@ -309,31 +312,41 @@ function renderPick(){
       <button class="btn ${S.cart.some(c => c.pid === p.id) ? 'ghost' : 'primary'} sm" data-act="addCart" data-id="${p.id}" ${p.qty <= 0 ? 'disabled' : ''}>${p.qty <= 0 ? 'نفد' : 'إضافة'}</button>
     </div>`).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
 }
+function isKg(p){ return !!p && p.unit === 'kg'; }
+// Amount of one line: by net weight for weight-based items, otherwise by count.
+function lineAmount(c, p, rate){ return isKg(p) ? num(c.net) * num(rate) : num(c.qty) * num(rate); }
+function saleTotal(){
+  return S.cart.reduce((a, c) => { const p = db.products.find(x => x.id === c.pid); return p ? a + lineAmount(c, p, c.price) : a; }, 0);
+}
 function renderCart(){
   const el = $('#cart');
   if (!S.cart.length){ el.innerHTML = '<div class="empty card">السلة فارغة</div>'; return; }
-  let total = 0;
   const rows = S.cart.map(c => {
     const p = db.products.find(x => x.id === c.pid);
     if (!p) return '';
-    const line = c.qty * p.price; total += line;
-    return `<div class="item row" style="margin-bottom:10px">
-      <div style="flex:1"><div style="font-weight:700">${esc(p.name)}</div>
-      <div class="muted">${fmt(p.price)} × ${c.qty} = <b style="color:var(--ink)">${fmt(line)}</b></div></div>
-      <div class="qty">
-        <button data-act="cartQty" data-id="${p.id}" data-d="-1">−</button>
-        <b>${c.qty}</b>
-        <button data-act="cartQty" data-id="${p.id}" data-d="1">+</button>
-      </div></div>`;
+    const kg = isKg(p);
+    return `<div class="item" style="margin-bottom:10px">
+      <div class="row">
+        <div><div style="font-weight:700">${esc(p.name)}</div>
+        <div class="muted">${esc(p.sku || 'بدون كود')} · ${kg ? 'بالوزن' : 'بالعدد'} · متوفر ${p.qty}</div></div>
+        <button class="icon" data-act="cartRemove" data-id="${p.id}" aria-label="حذف">✕</button>
+      </div>
+      <div class="fields" style="margin-top:8px">
+        <label><span>${kg ? 'عدد الكراتين' : 'الكمية'}</span><input type="number" min="1" step="1" data-sc="qty" data-id="${p.id}" value="${c.qty}"></label>
+        ${kg ? `<label><span>الوزن الصافي (كغ)</span><input type="number" min="0" step="0.1" data-sc="net" data-id="${p.id}" value="${c.net}"></label>` : ''}
+        <label><span>سعر البيع ${kg ? 'للكغ' : 'للوحدة'}</span><input type="number" min="0" step="1" data-sc="price" data-id="${p.id}" value="${c.price}"></label>
+        <div><span class="muted">المجموع</span><div><b id="slt-${p.id}" style="font-size:17px">${fmt(lineAmount(c, p, c.price))}</b></div></div>
+      </div>
+    </div>`;
   }).join('');
   const custOpts = db.customers.map(c =>
     `<option value="${c.id}" ${c.id === S.custId ? 'selected' : ''}>${esc(c.name)}${c.balance > 0 ? ' — دين ' + fmt(c.balance) : ''}</option>`).join('');
   el.innerHTML = rows + `
     <div class="card">
-      <div class="row"><span class="muted">الإجمالي</span><b style="font-size:22px">${fmt(total)}</b></div>
+      <div class="row"><span class="muted">الإجمالي</span><b id="sTotal" style="font-size:22px">${fmt(saleTotal())}</b></div>
       <div class="seg" style="margin:12px 0">
         <button data-act="pay" data-p="cash" class="${S.pay === 'cash' ? 'on' : ''}">نقدي</button>
-        <button data-act="pay" data-p="credit" class="${S.pay === 'credit' ? 'on' : ''}">دين (آجل)</button>
+        <button data-act="pay" data-p="credit" class="${S.pay === 'credit' ? 'on' : ''}">مدين (آجل)</button>
       </div>
       <label><span>العميل</span>
         <select id="custSel"><option value="">زبون بدون حساب</option>${custOpts}</select>
@@ -392,7 +405,7 @@ function viewPurchases(){
     <div class="list">${list.length ? [...list].reverse().map(x => `
       <div class="item row">
         <div><div style="font-weight:700">${esc(x.name)}</div>
-        <div class="muted">${x.date} · ${x.qty} × ${fmt(x.cost)}${x.supplier ? ' · ' + esc(x.supplier) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
+        <div class="muted">${x.date} · ${x.unit === 'kg' ? x.net + ' كغ' : x.qty + ' وحدة'} × ${fmt(x.cost)}${x.supplier ? ' · ' + esc(x.supplier) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
         <b>${fmt(x.total)}</b>
       </div>`).join('') : '<div class="empty card">لا توجد مشتريات في هذه الفترة</div>'}</div>`;
 }
@@ -409,22 +422,28 @@ function renderPPick(){
     </div>`;
   }).join('') : '<div class="muted" style="padding:8px">لا توجد نتائج</div>';
 }
+function purchaseTotal(){
+  return S.pcart.reduce((a, c) => { const p = db.products.find(x => x.id === c.pid); return p ? a + lineAmount(c, p, c.cost) : a; }, 0);
+}
 function renderPCart(){
   const el = $('#pCart');
   if (!S.pcart.length){ el.innerHTML = '<div class="empty card">سلة الشراء فارغة</div>'; return; }
   const rows = S.pcart.map(c => {
     const p = db.products.find(x => x.id === c.pid);
     if (!p) return '';
+    const kg = isKg(p);
     return `<div class="item" style="margin-bottom:10px">
-      <div class="row"><div style="font-weight:700">${esc(p.name)}</div>
-        <div class="qty">
-          <button data-act="pCartQty" data-id="${p.id}" data-d="-1">−</button>
-          <b>${c.qty}</b>
-          <button data-act="pCartQty" data-id="${p.id}" data-d="1">+</button>
-        </div></div>
-      <label style="margin:10px 0 0"><span>سعر الشراء للوحدة</span>
-        <input type="number" min="0" step="1" data-pcost="${p.id}" value="${c.cost}"></label>
-      <div class="muted">الإجمالي <b id="psub-${p.id}" style="color:var(--ink)">${fmt(c.qty * c.cost)}</b></div>
+      <div class="row">
+        <div><div style="font-weight:700">${esc(p.name)}</div>
+        <div class="muted">${esc(p.sku || 'بدون كود')} · ${kg ? 'بالوزن' : 'بالعدد'}</div></div>
+        <button class="icon" data-act="pRemove" data-id="${p.id}" aria-label="حذف">✕</button>
+      </div>
+      <div class="fields" style="margin-top:8px">
+        <label><span>${kg ? 'عدد الكراتين' : 'الكمية'}</span><input type="number" min="1" step="1" data-pc="qty" data-id="${p.id}" value="${c.qty}"></label>
+        ${kg ? `<label><span>الوزن الصافي (كغ)</span><input type="number" min="0" step="0.1" data-pc="net" data-id="${p.id}" value="${c.net}"></label>` : ''}
+        <label><span>سعر الشراء ${kg ? 'للكغ' : 'للوحدة'}</span><input type="number" min="0" step="1" data-pc="cost" data-id="${p.id}" value="${c.cost}"></label>
+        <div><span class="muted">المجموع</span><div><b id="plt-${p.id}" style="font-size:17px">${fmt(lineAmount(c, p, c.cost))}</b></div></div>
+      </div>
     </div>`;
   }).join('');
   const suppOpts = db.suppliers.map(x => `<option value="${x.id}" ${x.id === S.pSupp ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
@@ -432,11 +451,10 @@ function renderPCart(){
     <div class="card">
       <label><span>المورد</span><select id="suppSel"><option value="">بدون مورد</option>${suppOpts}</select></label>
       <label><span>ملاحظة (اختياري)</span><input id="pNote" value="${esc(S.pNote)}"></label>
-      <div class="row"><span class="muted">إجمالي الشراء</span><b id="pTotal" style="font-size:22px">${fmt(pcartTotal())}</b></div>
+      <div class="row"><span class="muted">إجمالي الشراء</span><b id="pTotal" style="font-size:22px">${fmt(purchaseTotal())}</b></div>
       <button class="btn primary block" data-act="checkoutPurchase" style="margin-top:12px">تأكيد الشراء</button>
     </div>`;
 }
-function pcartTotal(){ return S.pcart.reduce((a, c) => a + c.qty * c.cost, 0); }
 
 function viewReports(){
   const sales = db.sales.filter(inPeriod);
@@ -447,7 +465,7 @@ function viewReports(){
   const agg = {};
   sales.forEach(s => s.items.forEach(i => {
     agg[i.name] = agg[i.name] || {q:0, t:0};
-    agg[i.name].q += i.qty; agg[i.name].t += i.qty * i.price;
+    agg[i.name].q += i.qty; agg[i.name].t += i.total ?? i.qty * i.price;
   }));
   const top = Object.entries(agg).sort((a, b) => b[1].t - a[1].t).slice(0, 5);
   const btn = (p, label) => `<button data-act="period" data-p="${p}" class="${S.period === p ? 'on' : ''}">${label}</button>`;
@@ -487,7 +505,8 @@ function render(){
 function productForm(p = {}){
   openModal(p.id ? 'تعديل منتج' : 'منتج جديد', `
     <label><span>اسم المنتج</span><input name="name" required value="${esc(p.name)}"></label>
-    <label><span>الرمز (اختياري)</span><input name="sku" value="${esc(p.sku)}"></label>
+    <label><span>كود الصنف (اختياري)</span><input name="sku" value="${esc(p.sku)}"></label>
+    <label><span>وحدة البيع</span><select name="unit"><option value="carton" ${p.unit === 'kg' ? '' : 'selected'}>بالعدد (كرتون / قطعة)</option><option value="kg" ${p.unit === 'kg' ? 'selected' : ''}>بالوزن (كغ)</option></select></label>
     <div class="grid2">
       <label><span>سعر الشراء</span><input name="cost" type="number" min="0" step="1" required value="${p.cost ?? ''}"></label>
       <label><span>سعر البيع</span><input name="price" type="number" min="0" step="1" required value="${p.price ?? ''}"></label>
@@ -495,7 +514,7 @@ function productForm(p = {}){
       <label><span>حد التنبيه</span><input name="min" type="number" min="0" step="1" required value="${p.min ?? 5}"></label>
     </div>`, d => {
       const obj = {
-        name: d.name.trim(), sku: (d.sku || '').trim(),
+        name: d.name.trim(), sku: (d.sku || '').trim(), unit: d.unit === 'kg' ? 'kg' : 'carton',
         cost: num(d.cost), price: num(d.price),
         qty: Math.max(0, Math.floor(num(d.qty))), min: Math.max(0, Math.floor(num(d.min)))
       };
@@ -555,22 +574,12 @@ const handlers = {
 
   addCart: ({id}) => {
     const p = db.products.find(x => x.id === id);
-    const c = S.cart.find(x => x.pid === id);
-    const n = (c ? c.qty : 0) + 1;
-    if (!p || n > p.qty) return toast('لا يوجد مخزون كاف');
-    if (c) c.qty = n; else S.cart.push({pid:id, qty:1});
+    if (!p || S.cart.some(c => c.pid === id)) return;
+    if (p.qty <= 0) return toast('المنتج نفد من المخزون');
+    S.cart.push({pid:id, qty:1, net:0, price:p.price});
     renderSell();
   },
-  cartQty: ({id, d}) => {
-    const c = S.cart.find(x => x.pid === id);
-    const p = db.products.find(x => x.id === id);
-    if (!c || !p) return;
-    const n = c.qty + Number(d);
-    if (n < 1) S.cart = S.cart.filter(x => x !== c);
-    else if (n > p.qty) return toast('لا يوجد مخزون كاف');
-    else c.qty = n;
-    renderSell();
-  },
+  cartRemove: ({id}) => { S.cart = S.cart.filter(c => c.pid !== id); renderSell(); },
   pay: ({p}) => { S.pay = p; S.paid = ''; renderCart(); },
   checkout: () => {
     if (!S.cart.length) return toast('السلة فارغة');
@@ -579,16 +588,23 @@ const handlers = {
     for (const c of S.cart) {
       const p = db.products.find(x => x.id === c.pid);
       if (!p) continue;
-      if (c.qty > p.qty) return toast(`المتوفر من ${p.name} هو ${p.qty} فقط`);
-      items.push({pid:p.id, name:p.name, qty:c.qty, price:p.price, cost:p.cost});
-      total += c.qty * p.price;
-      cost += c.qty * p.cost;
+      const kg = isKg(p);
+      const q = Math.floor(num(c.qty));
+      if (q < 1) return toast(`أدخل كمية صحيحة لـ ${p.name}`);
+      if (q > p.qty) return toast(`المتوفر من ${p.name} هو ${p.qty} فقط`);
+      if (kg && !(num(c.net) > 0)) return toast(`أدخل الوزن الصافي لـ ${p.name}`);
+      if (!(num(c.price) >= 0)) return toast('أدخل سعرا صحيحا');
+      const line = {pid:p.id, name:p.name, code:p.sku || '', unit:kg ? 'kg' : 'carton', qty:q, net:kg ? num(c.net) : 0, price:num(c.price), cost:p.cost};
+      line.total = lineAmount(line, p, line.price);
+      items.push(line);
+      total += line.total;
+      cost += lineAmount(line, p, p.cost);
     }
     if (!items.length) return toast('لا توجد منتجات صالحة في السلة');
     const cust = db.customers.find(c => c.id === S.custId);
     let paid = total;
     if (S.pay === 'credit') {
-      if (!cust) return toast('اختر عميلا للبيع بالدين');
+      if (!cust) return toast('اختر عميلا للبيع بالمدين');
       paid = Math.min(total, Math.max(0, num(S.paid)));
       cust.balance += total - paid;
     }
@@ -600,31 +616,31 @@ const handlers = {
     S.cart = []; S.paid = ''; S.custId = ''; S.pay = 'cash'; S.saleNote = '';
     save(); render(); toast('تم تسجيل البيع');
   },
-
   addPCart: ({id}) => {
     const p = db.products.find(x => x.id === id);
     if (!p || S.pcart.some(c => c.pid === id)) return;
-    S.pcart.push({pid:id, qty:1, cost:p.cost});
+    S.pcart.push({pid:id, qty:1, net:0, cost:p.cost});
     renderPurchases();
   },
-  pCartQty: ({id, d}) => {
-    const c = S.pcart.find(x => x.pid === id);
-    if (!c) return;
-    const n = c.qty + Number(d);
-    if (n < 1) S.pcart = S.pcart.filter(x => x !== c); else c.qty = n;
-    renderPurchases();
-  },
+  pRemove: ({id}) => { S.pcart = S.pcart.filter(c => c.pid !== id); renderPurchases(); },
   checkoutPurchase: () => {
     const items = S.pcart.filter(c => db.products.some(p => p.id === c.pid));
     if (!items.length) return toast('سلة الشراء فارغة');
-    if (items.some(c => !(c.qty >= 1))) return toast('أدخل كمية صحيحة');
-    if (items.some(c => !(c.cost >= 0))) return toast('أدخل سعر شراء صحيحا');
+    for (const c of items) {
+      const p = db.products.find(x => x.id === c.pid);
+      if (!(Math.floor(num(c.qty)) >= 1)) return toast(`أدخل كمية صحيحة لـ ${p.name}`);
+      if (isKg(p) && !(num(c.net) > 0)) return toast(`أدخل الوزن الصافي لـ ${p.name}`);
+      if (!(num(c.cost) >= 0)) return toast('أدخل سعر شراء صحيحا');
+    }
     const supp = db.suppliers.find(x => x.id === S.pSupp);
     for (const c of items) {
       const p = db.products.find(x => x.id === c.pid);
-      p.qty += c.qty;
-      if (c.cost > 0) p.cost = c.cost;
-      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, qty:c.qty, cost:c.cost, total:c.qty * c.cost, supplier: supp ? supp.name : '', note: S.pNote.trim()});
+      const kg = isKg(p);
+      const q = Math.floor(num(c.qty)), cost = num(c.cost), net = kg ? num(c.net) : 0;
+      p.qty += q;
+      if (cost > 0) p.cost = cost;
+      db.purchases.push({id:uid(), date:today(), pid:p.id, name:p.name, code:p.sku || '', unit:kg ? 'kg' : 'carton',
+        qty:q, net, cost, total:lineAmount({qty:q, net}, p, cost), supplier: supp ? supp.name : '', note: S.pNote.trim()});
     }
     S.pcart = []; S.pSupp = ''; S.pNote = ''; save(); render(); toast('تم تسجيل الشراء');
   },
@@ -690,12 +706,16 @@ document.addEventListener('input', e => {
   else if (t.id === 'pSearch') { S.pSearch = t.value; renderPPick(); }
   else if (t.id === 'pNote') { S.pNote = t.value; }
   else if (t.id === 'saleNote') { S.saleNote = t.value; }
-  else if (t.dataset.pcost) {
-    const c = S.pcart.find(x => x.pid === t.dataset.pcost);
+  else if (t.dataset.sc || t.dataset.pc) {
+    const isS = !!t.dataset.sc;
+    const c = (isS ? S.cart : S.pcart).find(x => x.pid === t.dataset.id);
     if (!c) return;
-    c.cost = num(t.value);
-    const sub = $('#psub-' + c.pid); if (sub) sub.textContent = fmt(c.qty * c.cost);
-    const tot = $('#pTotal'); if (tot) tot.textContent = fmt(pcartTotal());
+    c[isS ? t.dataset.sc : t.dataset.pc] = num(t.value);
+    const p = db.products.find(x => x.id === c.pid); if (!p) return;
+    const line = $(isS ? '#slt-' + c.pid : '#plt-' + c.pid);
+    if (line) line.textContent = fmt(lineAmount(c, p, isS ? c.price : c.cost));
+    const tot = $(isS ? '#sTotal' : '#pTotal');
+    if (tot) tot.textContent = fmt(isS ? saleTotal() : purchaseTotal());
   }
 });
 document.addEventListener('change', e => {
