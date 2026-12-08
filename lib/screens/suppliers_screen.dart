@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/debt.dart';
 import '../models/inventory.dart';
 import '../models/models.dart';
 import '../models/supplier.dart';
@@ -129,6 +130,8 @@ Future<void> showSupplierForm(BuildContext context, {Supplier? existing}) {
   final address = TextEditingController(text: existing?.address);
   final goods = TextEditingController(text: existing?.goods);
   final notes = TextEditingController(text: existing?.notes);
+  // المبلغ الذي نحن مدينون به للمورد عند الإضافة (توريد سابق): يُسجَّل ديناً «علينا».
+  final amount = TextEditingController();
   return showFormDialog(
     context: context,
     formKey: key,
@@ -141,19 +144,31 @@ Future<void> showSupplierForm(BuildContext context, {Supplier? existing}) {
       ),
       TextFormField(
         controller: phone,
-        decoration: const InputDecoration(labelText: 'الهاتف'),
+        decoration: const InputDecoration(labelText: 'رقم الهاتف'),
         keyboardType: TextInputType.phone,
+      ),
+      if (existing == null)
+        TextFormField(
+          controller: amount,
+          decoration: const InputDecoration(
+            labelText: 'المبلغ الذي علينا له',
+            helperText:
+                'اتركه فارغاً إن لم يكن عليك له شيء. يُسجَّل ديناً «علينا»',
+            helperMaxLines: 2,
+          ),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          validator: numberValidator(required: false),
+        ),
+      TextFormField(
+        controller: goods,
+        decoration: const InputDecoration(
+          labelText: 'نوع ما يورّده',
+          hintText: 'مثل: تمر، حليب، عصير',
+        ),
       ),
       TextFormField(
         controller: address,
         decoration: const InputDecoration(labelText: 'المدينة / العنوان'),
-      ),
-      TextFormField(
-        controller: goods,
-        decoration: const InputDecoration(
-          labelText: 'ما يورّده',
-          hintText: 'مثل: تمر، حليب، عصير',
-        ),
       ),
       TextFormField(
         controller: notes,
@@ -161,16 +176,32 @@ Future<void> showSupplierForm(BuildContext context, {Supplier? existing}) {
         maxLines: 2,
       ),
     ],
-    onSave: () => s.saveSupplier(
-      Supplier(
+    onSave: () async {
+      final owed = existing == null ? (fmt.parseNumber(amount.text) ?? 0) : 0.0;
+      final sup = Supplier(
         id: existing?.id ?? newId(),
         name: name.text.trim(),
         phone: phone.text.trim(),
         address: address.text.trim(),
         goods: goods.text.trim(),
         notes: notes.text.trim(),
-      ),
-    ),
+      );
+      await s.saveSupplier(sup);
+      if (owed > 0) {
+        await s.saveDebt(
+          Debt(
+            id: newId(),
+            direction: DebtDirection.weOwe,
+            personName: sup.name,
+            phone: sup.phone,
+            amount: owed,
+            date: DateTime.now(),
+            note:
+                'توريد سابق${goods.text.trim().isEmpty ? '' : ' - ${goods.text.trim()}'}',
+          ),
+        );
+      }
+    },
   );
 }
 
