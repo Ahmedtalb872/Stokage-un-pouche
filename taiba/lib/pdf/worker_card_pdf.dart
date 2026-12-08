@@ -9,9 +9,9 @@ import '../utils/format.dart' as fmt;
 import '../utils/product_image.dart';
 import 'invoice_pdf.dart' show loadPdfTheme;
 
-const _brand = PdfColor.fromInt(0xFF0B4D38);
-const _brandDark = PdfColor.fromInt(0xFF07291F);
-const _gold = PdfColor.fromInt(0xFFE0A526);
+const _brand = PdfColor.fromInt(0xFF0B1F3A);
+const _brandDark = PdfColor.fromInt(0xFF07162B);
+const _gold = PdfColor.fromInt(0xFFF2B33D);
 const _ink = PdfColor.fromInt(0xFF111827);
 const _muted = PdfColor.fromInt(0xFF6B7280);
 const _paper = PdfColor.fromInt(0xFFFFFCF5);

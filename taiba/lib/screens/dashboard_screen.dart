@@ -40,21 +40,21 @@ class DashboardScreen extends StatelessWidget {
               title: 'إضافة منتج',
               subtitle: 'إدخال منتج جديد',
               icon: Icons.view_in_ar,
-              color: const Color(0xFF1E6FD9),
+              color: const Color(0xFF274C86),
               onTap: () => showProductForm(context),
             ),
             _QuickAction(
               title: 'شراء جديد',
               subtitle: 'سيارة، قطعة أرضية أو بضاعة',
               icon: Icons.inventory_2,
-              color: const Color(0xFFC07F12),
+              color: const Color(0xFF8A5A00),
               onTap: () => startDeal(context, sale: false),
             ),
             _QuickAction(
               title: 'بيع جديد',
               subtitle: 'سيارة، قطعة أرضية أو بضاعة',
               icon: Icons.add_shopping_cart,
-              color: const Color(0xFF15803D),
+              color: const Color(0xFF00704A),
               onTap: () => startDeal(context, sale: true),
             ),
           ],
@@ -67,7 +67,7 @@ class DashboardScreen extends StatelessWidget {
               value: s.cashBalance,
               hint: 'أوقية',
               icon: Icons.savings,
-              color: const Color(0xFFC08A1E),
+              color: const Color(0xFF8A5A00),
             ),
             _Total(
               label: 'إجمالي المصروفات',
@@ -81,7 +81,7 @@ class DashboardScreen extends StatelessWidget {
               value: sales,
               hint: 'أوقية • هذا الشهر',
               icon: Icons.trending_up,
-              color: const Color(0xFF15803D),
+              color: const Color(0xFF00704A),
             ),
           ],
         ),
@@ -93,7 +93,7 @@ class DashboardScreen extends StatelessWidget {
               value: profit,
               hint: 'البيع - الشراء • هذا الشهر • اضغط للتفاصيل',
               icon: Icons.insights,
-              color: const Color(0xFF0B6E4F),
+              color: const Color(0xFF00704A),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ProfitsByDayScreen()),
@@ -166,7 +166,7 @@ class _Welcome extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(
-              colors: [Color(0xFFFFFCF6), Color(0xFFF8EEDB)],
+              colors: [Color(0xFFFCFAF5), Color(0xFFF5EFE4)],
               begin: AlignmentDirectional.centerStart,
               end: AlignmentDirectional.centerEnd,
             ),
@@ -411,10 +411,10 @@ class _RecentTransactions extends StatelessWidget {
 
   static (Color, Color) _tone(TxCategory c) => switch (c) {
     TxCategory.sales || TxCategory.otherIncome => (
-      const Color(0xFF15803D),
-      const Color(0xFFE3F5E9),
+      const Color(0xFF00704A),
+      const Color(0xFFE2F4EA),
     ),
-    TxCategory.supplies => (const Color(0xFFB7791F), const Color(0xFFFFF3D6)),
+    TxCategory.supplies => (const Color(0xFF8A5A00), const Color(0xFFFCEFD0)),
     _ => (const Color(0xFFC0392B), const Color(0xFFFDE8E6)),
   };
 
@@ -477,7 +477,7 @@ class _RecentTransactions extends StatelessWidget {
                 Text('الوصف', style: head),
                 Text('النوع', style: head),
                 Text('المبلغ', style: head),
-              ], color: const Color(0xFFF1F3F5)),
+              ], color: const Color(0xFFF5EFE4)),
               for (final (i, t) in items.indexed)
                 row(line: i < items.length - 1, [
                   Text(fmt.date(t.date)),

@@ -15,7 +15,7 @@ export 'invoice_strings.dart' show InvoiceLanguage;
 // ألوان التصميم: رأس أزرق فاتح، رأس جدول أزرق، وبطاقات بيضاء بحواف ناعمة.
 const _ink = PdfColor.fromInt(0xFF111827);
 const _muted = PdfColor.fromInt(0xFF6B7280);
-const _blue = PdfColor.fromInt(0xFF1D4ED8);
+const _blue = PdfColor.fromInt(0xFF274C86);
 const _blueDark = PdfColor.fromInt(0xFF2B5BC9);
 const _blueLight = PdfColor.fromInt(0xFF4A7BE3);
 const _headTop = PdfColor.fromInt(0xFFEAF0FB);
@@ -30,19 +30,19 @@ const _cardBorder = PdfColor.fromInt(0xFFD9DEE8);
 /// لون الشارات والمربعات: نص/إطار وخلفية.
 typedef _Tone = ({PdfColor fg, PdfColor bg, PdfColor border});
 const _toneBlue = (
-  fg: PdfColor.fromInt(0xFF1D4ED8),
+  fg: PdfColor.fromInt(0xFF274C86),
   bg: PdfColor.fromInt(0xFFEAF1FE),
   border: PdfColor.fromInt(0xFF9DB7EE),
 );
 const _toneGreen = (
-  fg: PdfColor.fromInt(0xFF15803D),
+  fg: PdfColor.fromInt(0xFF00704A),
   bg: PdfColor.fromInt(0xFFEAF7EE),
   border: PdfColor.fromInt(0xFF9FD8B0),
 );
 const _toneAmber = (
   fg: PdfColor.fromInt(0xFFA16207),
   bg: PdfColor.fromInt(0xFFFFF6D6),
-  border: PdfColor.fromInt(0xFFE9C46A),
+  border: PdfColor.fromInt(0xFFF2B33D),
 );
 const _toneRed = (
   fg: PdfColor.fromInt(0xFFB91C1C),

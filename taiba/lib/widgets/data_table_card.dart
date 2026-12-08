@@ -65,7 +65,7 @@ class DataTableCard<T> extends StatelessWidget {
                       n.isOdd
                           ? (dark
                                 ? cs.surfaceContainerHigh
-                                : const Color(0xFFF7F8FA))
+                                : const Color(0xFFFAF7F1))
                           : null,
                     ),
                     cells: [
@@ -80,7 +80,7 @@ class DataTableCard<T> extends StatelessWidget {
                                 TableAction(
                                   tooltip: 'تعديل',
                                   icon: Icons.edit_outlined,
-                                  color: const Color(0xFF1D4ED8),
+                                  color: const Color(0xFF274C86),
                                   onTap: () => onEdit!(item),
                                 ),
                               if (onDelete != null)

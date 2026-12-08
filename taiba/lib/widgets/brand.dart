@@ -88,7 +88,7 @@ class _WheatPainter extends CustomPainter {
     final w = size.width, h = size.height;
     final paint = Paint()
       ..shader = const LinearGradient(
-        colors: [Color(0xFFF6D77A), Color(0xFFC98A1C)],
+        colors: [Color(0xFFF2B33D), Color(0xFFB07A12)],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
       ).createShader(Offset.zero & size);
@@ -207,13 +207,13 @@ class _WavePainter extends CustomPainter {
 
     canvas.drawPath(
       wave(0.98),
-      Paint()..color = const Color(0xFFE9C46A).withValues(alpha: 0.55),
+      Paint()..color = const Color(0xFFF2B33D).withValues(alpha: 0.55),
     );
     canvas.drawPath(
       wave(0.93),
       Paint()
         ..shader = const LinearGradient(
-          colors: [Color(0xFF0E5A41), Color(0xFF06311F)],
+          colors: [Color(0xFF13294D), Color(0xFF07162B)],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ).createShader(Offset.zero & size),
@@ -266,7 +266,7 @@ class _Boxes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const a = Color(0xFFCF9B5E), b = Color(0xFFDDAE72), c = Color(0xFFC48A4E);
+    const a = Color(0xFFF2B33D), b = Color(0xFFF2B33D), c = Color(0xFFB07A12);
     // صفوف الكومة من الأسفل للأعلى: (المسافة من النهاية، الارتفاع من الأسفل، العرض، الارتفاع، اللون).
     const boxes = [
       (0.0, 0.0, 70.0, 64.0, a),
@@ -289,12 +289,12 @@ class _Boxes extends StatelessWidget {
           const PositionedDirectional(
             end: 262,
             bottom: 30,
-            child: Icon(Icons.eco, size: 110, color: Color(0xFF2E6B3F)),
+            child: Icon(Icons.eco, size: 110, color: Color(0xFF00704A)),
           ),
           const PositionedDirectional(
             end: 290,
             bottom: 70,
-            child: Icon(Icons.spa, size: 70, color: Color(0xFF3C8250)),
+            child: Icon(Icons.spa, size: 70, color: Color(0xFF00704A)),
           ),
           for (final (end, bottom, w, h, color) in boxes)
             PositionedDirectional(

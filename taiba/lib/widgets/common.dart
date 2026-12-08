@@ -462,7 +462,7 @@ class SectionCard extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: dark ? AppColors.brand : const Color(0xFFE7F1EC),
+                      color: dark ? AppColors.brand : const Color(0xFFE2F4EA),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(

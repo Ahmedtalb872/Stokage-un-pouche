@@ -189,7 +189,7 @@ class _Sidebar extends StatelessWidget {
       width: 270,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF0B3F2E), Color(0xFF0E4A37), Color(0xFF0A3628)],
+          colors: [Color(0xFF0B1F3A), Color(0xFF13294D), Color(0xFF0B1F3A)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -278,7 +278,7 @@ class _NavItem extends StatelessWidget {
                 ? BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFB8893A), Color(0xFFD9AE62)],
+                      colors: [Color(0xFFB07A12), Color(0xFFF2B33D)],
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
                     ),
@@ -412,7 +412,7 @@ class _TopBarState extends State<_TopBar> {
                 children: [
                   CircleAvatar(
                     radius: 22,
-                    backgroundColor: const Color(0xFFEDEFF2),
+                    backgroundColor: const Color(0xFFF5EFE4),
                     child: Icon(Icons.person, color: cs.onSurface, size: 28),
                   ),
                   const SizedBox(width: 12),

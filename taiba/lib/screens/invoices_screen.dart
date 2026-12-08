@@ -320,7 +320,7 @@ class _InvoiceTable extends StatelessWidget {
                 for (final (n, i) in invoices.indexed)
                   DataRow(
                     color: WidgetStatePropertyAll(
-                      n.isOdd ? const Color(0xFFF7F8FA) : Colors.white,
+                      n.isOdd ? const Color(0xFFFAF7F1) : Colors.white,
                     ),
                     cells: [
                       DataCell(
@@ -343,12 +343,12 @@ class _InvoiceTable extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE6F0FF),
+                            color: const Color(0xFFE6EBF3),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             warehouseName(i.warehouseId),
-                            style: const TextStyle(color: Color(0xFF1D4ED8)),
+                            style: const TextStyle(color: Color(0xFF274C86)),
                           ),
                         ),
                       ),
@@ -385,7 +385,7 @@ class _InvoiceTable extends StatelessWidget {
                             _action(
                               'تعديل',
                               Icons.edit_outlined,
-                              const Color(0xFF1D4ED8),
+                              const Color(0xFF274C86),
                               () => onEdit(i),
                             ),
                             _action(

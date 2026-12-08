@@ -120,11 +120,11 @@ class _ProfitsByDayScreenState extends State<ProfitsByDayScreen> {
           if (missing.isNotEmpty) ...[
             const SizedBox(height: 12),
             Card(
-              color: const Color(0xFFFFF4E0),
+              color: const Color(0xFFFCEFD0),
               child: ListTile(
                 leading: const Icon(
                   Icons.warning_amber_rounded,
-                  color: Color(0xFFB7791F),
+                  color: Color(0xFF8A5A00),
                 ),
                 title: Text(
                   '${missing.length} صنف بدون سعر شراء، فربح بيعها غير دقيق',

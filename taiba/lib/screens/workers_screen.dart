@@ -130,7 +130,7 @@ class WorkerCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.brand, Color(0xFF07291F)],
+                colors: [AppColors.brand, Color(0xFF07162B)],
                 begin: AlignmentDirectional.centerStart,
                 end: AlignmentDirectional.centerEnd,
               ),
@@ -159,7 +159,7 @@ class WorkerCard extends StatelessWidget {
                   child: Text(
                     w.active ? 'بطاقة عامل' : 'متوقف',
                     style: const TextStyle(
-                      color: Color(0xFF07291F),
+                      color: Color(0xFF07162B),
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -195,7 +195,7 @@ class WorkerCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE7F1EC),
+                            color: const Color(0xFFE2F4EA),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
@@ -309,7 +309,7 @@ class WorkerCard extends StatelessWidget {
                 TableAction(
                   tooltip: 'تعديل',
                   icon: Icons.edit_outlined,
-                  color: const Color(0xFF1D4ED8),
+                  color: const Color(0xFF274C86),
                   onTap: () => showWorkerForm(context, existing: w),
                 ),
                 TableAction(

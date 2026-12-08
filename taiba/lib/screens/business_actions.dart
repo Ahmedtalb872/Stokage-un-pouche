@@ -24,8 +24,8 @@ enum Business {
   const Business(this.suffix, this.hint, this.icon);
 
   Color get color => switch (this) {
-    Business.cars => const Color(0xFF1E6FD9),
-    Business.plots => const Color(0xFFB7791F),
+    Business.cars => const Color(0xFF274C86),
+    Business.plots => const Color(0xFF8A5A00),
     Business.trade => AppColors.brand,
   };
 }

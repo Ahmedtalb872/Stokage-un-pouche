@@ -10,13 +10,13 @@ import '../utils/product_image.dart';
 import 'invoice_pdf.dart' show loadPdfTheme, paymentAccountsCard;
 import 'invoice_strings.dart' show InvoiceStrings;
 
-const _brand = PdfColor.fromInt(0xFF0B4D38);
-const _brandDark = PdfColor.fromInt(0xFF07291F);
-const _gold = PdfColor.fromInt(0xFFE0A526);
+const _brand = PdfColor.fromInt(0xFF0B1F3A);
+const _brandDark = PdfColor.fromInt(0xFF07162B);
+const _gold = PdfColor.fromInt(0xFFF2B33D);
 const _muted = PdfColor.fromInt(0xFF6B7280);
 const _line = PdfColor.fromInt(0xFFE3E7EF);
 const _panel = PdfColor.fromInt(0xFFF3F6F4);
-const _green = PdfColor.fromInt(0xFF15803D);
+const _green = PdfColor.fromInt(0xFF00704A);
 const _red = PdfColor.fromInt(0xFFB91C1C);
 const _blue = PdfColor.fromInt(0xFF274C86);
 
