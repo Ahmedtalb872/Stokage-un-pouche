@@ -18,7 +18,7 @@ const _line = PdfColor.fromInt(0xFFE6EBF3);
 const _panel = PdfColor.fromInt(0xFFF5EFE4);
 const _green = PdfColor.fromInt(0xFF00704A);
 const _red = PdfColor.fromInt(0xFFC53030);
-const _blue = PdfColor.fromInt(0xFF274C86);
+const _blue = PdfColor.fromInt(0xFF0B1F3A);
 
 /// كشف الفاتورة المفتوحة: الملخص، ثم لكل مخزن أصنافه (الأصلية والمأخوذ
 /// والمتبقي) وسجل ما أُخذ منه، ثم سجل الدفع.

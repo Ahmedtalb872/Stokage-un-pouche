@@ -15,24 +15,26 @@ export 'invoice_strings.dart' show InvoiceLanguage;
 // ألوان التصميم: رأس أزرق فاتح، رأس جدول أزرق، وبطاقات بيضاء بحواف ناعمة.
 const _ink = PdfColor.fromInt(0xFF0B1F3A);
 const _muted = PdfColor.fromInt(0xFF5B6B82);
-const _blue = PdfColor.fromInt(0xFF274C86);
-const _blueDark = PdfColor.fromInt(0xFF274C86);
-const _blueLight = PdfColor.fromInt(0xFF274C86);
-const _headTop = PdfColor.fromInt(0xFFE6EBF3);
-const _headBottom = PdfColor.fromInt(0xFFFAF7F1);
-const _headBorder = PdfColor.fromInt(0xFFE6EBF3);
-const _panel = PdfColor.fromInt(0xFFFAF7F1);
-const _panelHead = PdfColor.fromInt(0xFFE6EBF3);
-const _rowTint = PdfColor.fromInt(0xFFFAF7F1);
-const _line = PdfColor.fromInt(0xFFE6EBF3);
-const _cardBorder = PdfColor.fromInt(0xFFE6EBF3);
+// هوية CODEVIE: كحلي 0B1F3A، ذهبي F2B33D، رملي F5EFE4.
+const _blue = PdfColor.fromInt(0xFF0B1F3A);
+const _blueDark = PdfColor.fromInt(0xFF0B1F3A);
+const _blueLight = PdfColor.fromInt(0xFF13294D);
+const _gold = PdfColor.fromInt(0xFFF2B33D);
+const _headTop = PdfColor.fromInt(0xFFF5EFE4);
+const _headBottom = PdfColor.fromInt(0xFFFCFAF5);
+const _headBorder = PdfColor.fromInt(0xFFEADFC8);
+const _panel = PdfColor.fromInt(0xFFFCFAF5);
+const _panelHead = PdfColor.fromInt(0xFFF5EFE4);
+const _rowTint = PdfColor.fromInt(0xFFFCFAF5);
+const _line = PdfColor.fromInt(0xFFEADFC8);
+const _cardBorder = PdfColor.fromInt(0xFFEADFC8);
 
 /// لون الشارات والمربعات: نص/إطار وخلفية.
 typedef _Tone = ({PdfColor fg, PdfColor bg, PdfColor border});
 const _toneBlue = (
-  fg: PdfColor.fromInt(0xFF274C86),
-  bg: PdfColor.fromInt(0xFFE6EBF3),
-  border: PdfColor.fromInt(0xFFE6EBF3),
+  fg: PdfColor.fromInt(0xFF0B1F3A),
+  bg: PdfColor.fromInt(0xFFF5EFE4),
+  border: PdfColor.fromInt(0xFFF2B33D),
 );
 const _toneGreen = (
   fg: PdfColor.fromInt(0xFF00704A),
@@ -258,7 +260,8 @@ pw.Widget _headerCard(
     ),
   );
 
-  final initial = c.name.trim().isEmpty ? 'م' : c.name.trim()[0];
+  // رمز «الفخامة» بهوية CODEVIE: حرف «ف» ذهبي على مربع كحلي.
+  const initial = 'ف';
   final time =
       '${generated.hour.toString().padLeft(2, '0')}:'
       '${generated.minute.toString().padLeft(2, '0')}';
@@ -285,13 +288,26 @@ pw.Widget _headerCard(
             color: _blue,
             borderRadius: pw.BorderRadius.all(pw.Radius.circular(12)),
           ),
-          child: pw.Text(
-            initial,
-            style: pw.TextStyle(
-              color: PdfColors.white,
-              fontSize: 28,
-              fontWeight: pw.FontWeight.bold,
-            ),
+          child: pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
+              pw.Text(
+                initial,
+                style: pw.TextStyle(
+                  color: _gold,
+                  fontSize: 28,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              pw.Container(
+                width: 20,
+                height: 2.5,
+                decoration: const pw.BoxDecoration(
+                  color: _gold,
+                  borderRadius: pw.BorderRadius.all(pw.Radius.circular(2)),
+                ),
+              ),
+            ],
           ),
         ),
         pw.SizedBox(width: 14),
@@ -804,7 +820,11 @@ pw.Widget paymentAccountsCard(
   List<PaymentAccount> accounts,
   String reference,
 ) {
-  final mono = pw.TextStyle(font: pw.Font.courier(), fontSize: 11);
+  final mono = pw.TextStyle(
+    fontSize: 11.5,
+    fontWeight: pw.FontWeight.bold,
+    letterSpacing: 1,
+  );
   const label = pw.TextStyle(fontSize: 9.5, color: _muted);
 
   pw.Widget field(String k, pw.Widget v, {bool last = false}) => pw.Container(
@@ -853,7 +873,7 @@ pw.Widget paymentAccountsCard(
                 child: pw.Text(
                   initials,
                   style: pw.TextStyle(
-                    color: PdfColors.white,
+                    color: _gold,
                     fontSize: 10,
                     fontWeight: pw.FontWeight.bold,
                   ),
