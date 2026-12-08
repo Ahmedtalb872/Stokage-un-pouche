@@ -243,7 +243,6 @@ void main() {
     expect(s.workers, isEmpty);
     expect(s.transactions, isEmpty);
     expect(s.debts, isEmpty);
-    expect(s.cars, isEmpty);
     expect(s.plots, isEmpty);
     expect(s.shipments, isEmpty);
     expect(s.warehouses.map((w) => w.id), [wh]);

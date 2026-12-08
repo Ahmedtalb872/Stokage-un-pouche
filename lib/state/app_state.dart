@@ -6,7 +6,6 @@ import '../models/open_order.dart';
 import '../models/plot.dart';
 import '../models/sale_entry.dart';
 import '../models/shipment.dart';
-import '../models/car.dart';
 import '../models/inventory.dart';
 import '../models/invoice.dart';
 import '../models/models.dart';
@@ -91,7 +90,6 @@ typedef DebtEvent = ({DateTime date, Debt debt, DebtPayment? payment});
 enum LaborPlace {
   warehouse('مخزن'),
   container('حاوية'),
-  car('سيارة'),
   plot('قطعة أرضية'),
   other('أخرى');
 
@@ -140,7 +138,6 @@ class AppState extends ChangeNotifier {
   static const _kInvoices = 'invoices';
   static const _kCompany = 'company';
   static const _kDebts = 'debts';
-  static const _kCars = 'cars';
   static const _kShipments = 'shipments';
   static const _kOrders = 'open_orders';
   static const _kPlots = 'plots';
@@ -157,7 +154,6 @@ class AppState extends ChangeNotifier {
     _kInvoices,
     _kCompany,
     _kDebts,
-    _kCars,
     _kPlots,
     _kShipments,
     _kOrders,
@@ -175,7 +171,6 @@ class AppState extends ChangeNotifier {
   List<Invoice> _invoices = [];
   List<Debt> _debts = [];
   List<SaleEntry> _sales = [];
-  List<Car> _cars = [];
   List<Shipment> _shipments = [];
   List<OpenOrder> _orders = [];
   List<Plot> _plots = [];
@@ -196,20 +191,6 @@ class AppState extends ChangeNotifier {
     }),
   );
 
-  /// السيارات: غير المباعة أولاً بحسب مرحلتها، ثم المباعة من الأحدث.
-  List<Car> get cars => List.unmodifiable(
-    [..._cars]..sort((a, b) {
-      if (a.isSold != b.isSold) return a.isSold ? 1 : -1;
-      if (a.isSold) {
-        return (b.saleDate ?? b.purchaseDate).compareTo(
-          a.saleDate ?? a.purchaseDate,
-        );
-      }
-      final byStage = a.status.index.compareTo(b.status.index);
-      return byStage != 0 ? byStage : b.purchaseDate.compareTo(a.purchaseDate);
-    }),
-  );
-
   /// حاويات البضاعة: غير المستلمة أولاً بحسب أقرب وصول، ثم المستلمة من الأحدث.
   List<Shipment> get shipments => List.unmodifiable(
     [..._shipments]..sort((a, b) {
@@ -222,8 +203,6 @@ class AppState extends ChangeNotifier {
 
   /// أسماء شركات الشحن المستخدمة (للسيارات والحاويات)، مرتبة أبجدياً.
   List<String> get shippingCompanies => {
-    for (final x in _cars)
-      if (x.shippingCompany.isNotEmpty) x.shippingCompany,
     for (final x in _shipments)
       if (x.company.isNotEmpty) x.company,
   }.toList()..sort();
@@ -259,7 +238,6 @@ class AppState extends ChangeNotifier {
     _moves = await _read(_kMoves, StockMove.fromJson);
     _invoices = await _read(_kInvoices, Invoice.fromJson);
     _debts = await _read(_kDebts, Debt.fromJson);
-    _cars = await _read(_kCars, Car.fromJson);
     _shipments = await _read(_kShipments, Shipment.fromJson);
     _orders = await _read(_kOrders, OpenOrder.fromJson);
     _plots = await _read(_kPlots, Plot.fromJson);
@@ -332,9 +310,6 @@ class AppState extends ChangeNotifier {
   Future<void> _saveDebts() =>
       _storage.writeList(_kDebts, _debts.map((e) => e.toJson()).toList());
 
-  Future<void> _saveCars() =>
-      _storage.writeList(_kCars, _cars.map((e) => e.toJson()).toList());
-
   Future<void> _saveShipments() => _storage.writeList(
     _kShipments,
     _shipments.map((e) => e.toJson()).toList(),
@@ -351,7 +326,6 @@ class AppState extends ChangeNotifier {
     _savePlots(),
     _saveInvoices(),
     _saveDebts(),
-    _saveCars(),
     _saveShipments(),
     _saveOrders(),
     _savePartners(),
@@ -431,8 +405,6 @@ class AppState extends ChangeNotifier {
   /// اسم الصفقة كما يظهر في جدول الشركاء.
   String dealLabel(Partner p) => switch (p.scope) {
     PartnerScope.company => PartnerScope.company.label,
-    PartnerScope.car =>
-      'سيارة: ${carById(p.dealId ?? '')?.title ?? '(محذوفة)'}',
     PartnerScope.plot =>
       'قطعة: ${plotById(p.dealId ?? '')?.name ?? '(محذوفة)'}',
     PartnerScope.warehouse =>
@@ -448,7 +420,6 @@ class AppState extends ChangeNotifier {
   /// ربح الصفقة كلها، أو null قبل انتهائها (السيارة أو القطعة لم تُبع).
   double? dealProfitOf(Partner p) => switch (p.scope) {
     PartnerScope.company => null,
-    PartnerScope.car => carById(p.dealId ?? '')?.profit,
     PartnerScope.plot => plotById(p.dealId ?? '')?.profit,
     // ربح المخزن: مجموع ربح مبيعاته (البيع - الشراء) منذ البداية.
     PartnerScope.warehouse =>
@@ -463,25 +434,6 @@ class AppState extends ChangeNotifier {
     final income = <DealLine>[];
     final id = p.dealId ?? '';
     switch (p.scope) {
-      case PartnerScope.car:
-        final c = carById(id);
-        if (c != null) {
-          expenses.add((
-            date: c.purchaseDate,
-            label: 'سعر شراء السيارة',
-            amount: c.purchasePrice,
-          ));
-          for (final x in c.costs) {
-            expenses.add((date: x.date, label: x.label, amount: x.amount));
-          }
-          if (c.isSold) {
-            income.add((
-              date: c.saleDate,
-              label: 'بيع السيارة${c.buyer.isEmpty ? '' : ' لـ ${c.buyer}'}',
-              amount: c.salePrice,
-            ));
-          }
-        }
       case PartnerScope.plot:
         final x = plotById(id);
         if (x != null) {
@@ -571,14 +523,6 @@ class AppState extends ChangeNotifier {
   }) async {
     final id = p.dealId ?? '';
     switch (p.scope) {
-      case PartnerScope.car:
-        final c = carById(id);
-        if (c == null) throw StateError('السيارة محذوفة');
-        _upsert(
-          _cars,
-          c.copyWith(costs: [...c.costs, CarCost(label, amount, date)]),
-          (e) => e.id,
-        );
       case PartnerScope.plot:
         final x = plotById(id);
         if (x == null) throw StateError('القطعة محذوفة');
@@ -616,7 +560,7 @@ class AppState extends ChangeNotifier {
         return;
     }
     notifyListeners();
-    await Future.wait([_saveTx(), _saveShipments(), _saveCars(), _savePlots()]);
+    await Future.wait([_saveTx(), _saveShipments(), _savePlots()]);
   }
 
   /// نصيب المستثمر من ربح صفقته، أو null قبل انتهائها.
@@ -771,7 +715,7 @@ class AppState extends ChangeNotifier {
     );
     _placeCost(j, label, amount, date, add: true);
     notifyListeners();
-    await Future.wait([_saveTx(), _saveCars(), _savePlots()]);
+    await Future.wait([_saveTx(), _savePlots()]);
   }
 
   /// يحذف مرحلة مدفوعة، ويزيلها من تكاليف القطعة أو السيارة.
@@ -781,7 +725,7 @@ class AppState extends ChangeNotifier {
     _transactions.removeWhere((x) => x.id == txId);
     _placeCost(j, t.note, t.amount, t.date, add: false);
     notifyListeners();
-    await Future.wait([_saveTx(), _saveCars(), _savePlots()]);
+    await Future.wait([_saveTx(), _savePlots()]);
   }
 
   /// يضيف مبلغ المرحلة لتكاليف القطعة أو السيارة، أو يزيله منها.
@@ -795,18 +739,6 @@ class AppState extends ChangeNotifier {
     bool same(String l, double a, DateTime d) =>
         l == label && a == amount && d == date;
     switch (j.place) {
-      case 'car':
-        final car = carById(j.refId ?? '');
-        if (car == null) return;
-        final costs = [...car.costs];
-        if (add) {
-          costs.add(CarCost(label, amount, date));
-        } else {
-          final i = costs.indexWhere((c) => same(c.label, c.amount, c.date));
-          if (i < 0) return;
-          costs.removeAt(i);
-        }
-        _upsert(_cars, car.copyWith(costs: costs), (e) => e.id);
       case 'plot':
         final plot = plotById(j.refId ?? '');
         if (plot == null) return;
@@ -925,17 +857,6 @@ class AppState extends ChangeNotifier {
             (e) => e.id,
           );
         }
-      case LaborPlace.car:
-        final car = carById(refId ?? '');
-        if (car != null) {
-          _upsert(
-            _cars,
-            car.copyWith(
-              costs: [...car.costs, CarCost(costLabel, amount, date)],
-            ),
-            (e) => e.id,
-          );
-        }
       case LaborPlace.plot:
         final plot = plotById(refId ?? '');
         if (plot != null) {
@@ -951,16 +872,12 @@ class AppState extends ChangeNotifier {
         break;
     }
     notifyListeners();
-    await Future.wait([_saveTx(), _saveShipments(), _saveCars(), _savePlots()]);
+    await Future.wait([_saveTx(), _saveShipments(), _savePlots()]);
   }
 
   /// اسم المكان الذي عمل فيه العمال (مخزن 1، سيارة تويوتا...).
   String? laborPlaceName(LaborPlace place, String? refId) => switch (place) {
     LaborPlace.warehouse => warehouseById(refId)?.name,
-    LaborPlace.car => switch (carById(refId ?? '')) {
-      final c? => 'سيارة ${c.title}',
-      _ => null,
-    },
     LaborPlace.plot => switch (plotById(refId ?? '')) {
       final p? => p.name,
       _ => null,
@@ -2207,22 +2124,6 @@ class AppState extends ChangeNotifier {
         missingCost: unit <= 0,
       ));
     }
-    for (final x in _cars) {
-      final d = x.saleDate;
-      if (!x.isSold || d == null || !inP(d)) continue;
-      out.add((
-        date: d,
-        kind: 'سيارة',
-        title: '${x.title}${x.buyer.isEmpty ? '' : ' • ${x.buyer}'}',
-        sale: x.salePrice,
-        cost: x.totalCost,
-        details: [
-          'سعر الشراء: ${fmt.money(x.purchasePrice)}',
-          for (final c in x.costs) '${c.label}: ${fmt.money(c.amount)}',
-        ],
-        missingCost: x.purchasePrice <= 0,
-      ));
-    }
     for (final x in _plots) {
       final d = x.saleDate;
       if (!x.isSold || d == null || !inP(d)) continue;
@@ -2403,58 +2304,6 @@ class AppState extends ChangeNotifier {
     if (x == null) return;
     await savePlot(x.copyWith(costs: [...x.costs, cost]));
   }
-
-  // ---------- السيارات ----------
-
-  Car? carById(String id) => _cars.where((x) => x.id == id).firstOrNull;
-
-  /// يحفظ السيارة. يرمي [StateError] عند تواريخ غير منطقية.
-  Future<void> saveCar(Car x) async {
-    final shipped = x.shippedDate, arrival = x.arrivalDate, sold = x.saleDate;
-    if (shipped != null && arrival != null && arrival.isBefore(shipped)) {
-      throw StateError('تاريخ الوصول قبل تاريخ الشحن');
-    }
-    if (x.isSold && sold != null && sold.isBefore(x.purchaseDate)) {
-      throw StateError('تاريخ البيع قبل تاريخ الشراء');
-    }
-    _upsert(_cars, x, (e) => e.id);
-    notifyListeners();
-    await _saveCars();
-  }
-
-  Future<void> deleteCar(String id) async {
-    _cars.removeWhere((x) => x.id == id);
-    notifyListeners();
-    await _saveCars();
-  }
-
-  /// يضيف مصروفاً إلى بطاقة السيارة.
-  Future<void> addCarCost(String id, CarCost cost) async {
-    final x = carById(id);
-    if (x == null) return;
-    await saveCar(x.copyWith(costs: [...x.costs, cost]));
-  }
-
-  /// ينقل السيارة إلى مرحلة أخرى (بدون البيع، فله بياناته الخاصة).
-  Future<void> setCarStatus(String id, CarStatus status) async {
-    final x = carById(id);
-    if (x == null || status == CarStatus.sold) return;
-    final updated = Car.fromJson({
-      ...x.toJson(),
-      'status': status.name,
-      // الوصول إلى الميناء يثبّت تاريخ الوصول الفعلي إن لم يكن مسجلاً.
-      if (status == CarStatus.atPort && x.arrivalDate == null)
-        'arrivalDate': DateTime.now().toIso8601String(),
-    });
-    _upsert(_cars, updated, (e) => e.id);
-    notifyListeners();
-    await _saveCars();
-  }
-
-  /// السيارات التي لم تصل المعرض بعد.
-  List<Car> get carsOnTheWay => _cars.where((x) => x.status.onTheWay).toList();
-
-  int lateCars(DateTime now) => _cars.where((x) => x.isLate(now)).length;
 
   // ---------- حاويات البضاعة ----------
 
@@ -2802,77 +2651,6 @@ class AppState extends ChangeNotifier {
         ],
       ),
     ]);
-    _cars.addAll([
-      Car(
-        id: newId(),
-        make: 'تويوتا',
-        model: 'هايلكس',
-        year: 2019,
-        color: 'أبيض',
-        vin: 'MR0FA3CD200123456',
-        purchaseDate: DateTime(now.year, now.month, now.day - 30),
-        purchasePrice: 520000,
-        origin: 'أنتويرب - بلجيكا',
-        shippingCompany: 'شركة الأطلسي للشحن البحري',
-        container: 'ATLU 552019-3',
-        shippedDate: DateTime(now.year, now.month, now.day - 20),
-        arrivalDate: DateTime(now.year, now.month, now.day + 5),
-        status: CarStatus.atSea,
-        costs: [
-          CarCost('الشحن', 65000, DateTime(now.year, now.month, now.day - 20)),
-        ],
-      ),
-      Car(
-        id: newId(),
-        make: 'هيونداي',
-        model: 'توسان',
-        year: 2018,
-        color: 'رمادي',
-        vin: 'KMHJ381ABJU765432',
-        plate: '2345 AB 00',
-        purchaseDate: DateTime(now.year, now.month - 2, 4),
-        purchasePrice: 410000,
-        origin: 'هامبورغ - ألمانيا',
-        shippingCompany: 'شركة المتوسط للملاحة',
-        container: 'MEDU 771204-8',
-        shippedDate: DateTime(now.year, now.month - 2, 12),
-        arrivalDate: DateTime(now.year, now.month - 1, 2),
-        status: CarStatus.inStock,
-        costs: [
-          CarCost('الشحن', 60000, DateTime(now.year, now.month - 2, 12)),
-          CarCost('الجمارك', 95000, DateTime(now.year, now.month - 1, 4)),
-          CarCost('التخليص', 15000, DateTime(now.year, now.month - 1, 4)),
-          CarCost(
-            'التسجيل والترقيم',
-            12000,
-            DateTime(now.year, now.month - 1, 10),
-          ),
-        ],
-      ),
-      Car(
-        id: newId(),
-        make: 'مرسيدس',
-        model: 'C200',
-        year: 2016,
-        color: 'أسود',
-        vin: 'WDD2050421F112233',
-        plate: '8812 AA 00',
-        purchaseDate: DateTime(now.year, now.month - 4, 1),
-        purchasePrice: 600000,
-        origin: 'أنتويرب - بلجيكا',
-        shippingCompany: 'شركة الأطلسي للشحن البحري',
-        status: CarStatus.sold,
-        costs: [
-          CarCost('الشحن', 70000, DateTime(now.year, now.month - 4, 8)),
-          CarCost('الجمارك', 140000, DateTime(now.year, now.month - 3, 5)),
-          CarCost('تصليح', 25000, DateTime(now.year, now.month - 3, 15)),
-        ],
-        buyer: 'محمد الأمين',
-        buyerPhone: '22 10 20 30',
-        salePrice: 980000,
-        saleDate: DateTime(now.year, now.month - 1, 22),
-      ),
-    ]);
 
     const lineA = 'شركة الأطلسي للشحن البحري';
     const lineB = 'شركة المتوسط للملاحة';
@@ -3141,12 +2919,6 @@ class AppState extends ChangeNotifier {
           demoPhones.contains(d.phone),
     );
 
-    const demoVins = {
-      'MR0FA3CD200123456',
-      'KMHJ381ABJU765432',
-      'WDD2050421F112233',
-    };
-    drop(_cars, (c) => demoVins.contains(c.vin));
     drop(
       _shipments,
       (x) => {
@@ -3182,7 +2954,6 @@ class AppState extends ChangeNotifier {
     _moves.clear();
     _invoices.clear();
     _debts.clear();
-    _cars.clear();
     _shipments.clear();
     _orders.clear();
     _plots.clear();

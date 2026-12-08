@@ -662,7 +662,7 @@ Future<void> showWorkerForm(
 }
 
 /// أجرة عمال يوميين غير مسجلين: المبلغ، من دفعه، والمكان الذي عملوا فيه
-/// (مخزن، حاوية، سيارة، قطعة أرضية).
+/// (مخزن، حاوية، قطعة أرضية).
 Future<void> showLaborForm(
   BuildContext context, {
   LaborPlace place = LaborPlace.warehouse,
@@ -691,7 +691,6 @@ Future<void> showLaborForm(
           ].join(' - '),
         ),
     ],
-    LaborPlace.car => [for (final c in s.cars) (c.id, c.title)],
     LaborPlace.plot => [for (final p in s.plots) (p.id, p.name)],
     LaborPlace.other => const [],
   };

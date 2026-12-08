@@ -157,7 +157,7 @@ class _SectionTitle extends StatelessWidget {
 }
 
 /// إضافة شريك أو تعديله. [scope] و[dealId] يختاران الصفقة مسبقاً
-/// (مثل «إضافة مستثمر» من صفحة السيارة).
+/// (مثل «إضافة مستثمر» من صفحة المخزن).
 Future<void> showPartnerForm(
   BuildContext context, {
   Partner? existing,
@@ -184,7 +184,6 @@ Future<void> showPartnerForm(
   String? deal = existing?.dealId ?? dealId;
 
   List<(String, String)> choices() => switch (kind) {
-    PartnerScope.car => [for (final c in s.cars) (c.id, c.title)],
     PartnerScope.plot => [
       for (final p in s.plots)
         (p.id, [p.name, if (p.location.isNotEmpty) p.location].join(' • ')),
@@ -248,8 +247,6 @@ Future<void> showPartnerForm(
         if (kind.linked)
           options.isEmpty
               ? Text(switch (kind) {
-                  PartnerScope.car =>
-                    'لا توجد سيارات مسجلة؛ أضف السيارة أولاً من صفحة السيارات',
                   PartnerScope.warehouse =>
                     'لا توجد مخازن؛ أضف مخزناً أولاً من صفحة المخزون',
                   _ =>

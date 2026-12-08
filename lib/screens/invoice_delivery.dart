@@ -200,9 +200,7 @@ class DeliveryPanel extends StatelessWidget {
           ),
         TextFormField(
           controller: note,
-          decoration: const InputDecoration(
-            labelText: 'ملاحظة (من استلم، السيارة...)',
-          ),
+          decoration: const InputDecoration(labelText: 'ملاحظة (من استلم...)'),
         ),
       ],
       onSave: () async {

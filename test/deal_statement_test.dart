@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:alfakhama/data/storage.dart';
 import 'package:alfakhama/main.dart';
-import 'package:alfakhama/models/car.dart';
+import 'package:alfakhama/models/plot.dart';
 import 'package:alfakhama/models/inventory.dart';
 import 'package:alfakhama/models/models.dart';
 import 'package:alfakhama/pdf/deal_statement_pdf.dart';
@@ -16,15 +16,14 @@ void main() {
   setUp(() async {
     s = AppState(MemoryStorage());
     await s.load();
-    await s.saveCar(
-      Car(
+    await s.savePlot(
+      Plot(
         id: 'c',
-        make: 'تويوتا',
-        model: 'هايلكس',
+        name: 'قطعة 12',
         purchaseDate: d,
         purchasePrice: 500000,
-        costs: [CarCost('الشحن', 60000, DateTime(2026, 3, 5))],
-        status: CarStatus.sold,
+        costs: [PlotCost('الرسوم', 60000, DateTime(2026, 3, 5))],
+        status: PlotStatus.sold,
         buyer: 'محمد',
         salePrice: 700000,
         saleDate: DateTime(2026, 5, 1),
@@ -38,7 +37,7 @@ void main() {
           sharePercent: pct,
           capital: 200000,
           joinedAt: d,
-          scope: PartnerScope.car,
+          scope: PartnerScope.plot,
           dealId: 'c',
         ),
       );
@@ -47,7 +46,7 @@ void main() {
 
   Partner partner(String id) => s.partners.firstWhere((p) => p.id == id);
 
-  test('a car deal lists its expenses, sale and partners', () async {
+  test('a plot deal lists its expenses, sale and partners', () async {
     final deal = s.dealStatement(partner('a'));
     expect(deal.expenses.map((e) => e.amount), [500000, 60000]);
     expect(deal.expensesTotal, 560000);
@@ -63,7 +62,7 @@ void main() {
     );
     final after = s.dealStatement(partner('a'));
     expect(after.expensesTotal, 570000);
-    // المصروف الجديد يُنقص ربح السيارة.
+    // المصروف الجديد يُنقص ربح القطعة.
     expect(after.profit, 130000);
     expect(s.dealShareOf(partner('a')), 52000);
 
@@ -123,7 +122,7 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
 
-    expect(find.text('سعر شراء السيارة'), findsOneWidget);
+    expect(find.text('سعر شراء القطعة'), findsOneWidget);
     expect(find.text('PDF للشريك'), findsOneWidget);
     expect(find.text('إجمالي المصروفات'), findsOneWidget);
     expect(tester.takeException(), isNull);

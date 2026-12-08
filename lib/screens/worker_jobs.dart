@@ -481,7 +481,6 @@ Future<void> showJobForm(BuildContext context, Worker w, {WorkJob? existing}) {
 
   List<(String, String)> options() => switch (place) {
     'plot' => [for (final p in s.plots) (p.id, p.name)],
-    'car' => [for (final c in s.cars) (c.id, c.title)],
     _ => const [],
   };
 
@@ -513,7 +512,7 @@ Future<void> showJobForm(BuildContext context, Worker w, {WorkJob? existing}) {
           value: start,
           onChanged: (d) => setState(() => start = d),
         ),
-        // السيارات والقطع الأرضية أُزيلت؛ يظهر المكان فقط للأعمال القديمة المرتبطة بها.
+        // القطع الأرضية أُزيلت؛ يظهر المكان فقط للأعمال القديمة المرتبطة بها.
         if (place != 'other') ...[
           const Text(
             'مكان العمل',
@@ -525,7 +524,6 @@ Future<void> showJobForm(BuildContext context, Worker w, {WorkJob? existing}) {
             children: [
               for (final (v, label) in const [
                 ('plot', 'قطعة أرضية'),
-                ('car', 'سيارة'),
                 ('other', 'أخرى'),
               ])
                 ChoiceChip(
@@ -541,17 +539,13 @@ Future<void> showJobForm(BuildContext context, Worker w, {WorkJob? existing}) {
         ],
         if (place != 'other')
           opts.isEmpty
-              ? Text(
-                  place == 'plot'
-                      ? 'لا توجد قطعة أرضية مسجلة'
-                      : 'لا توجد سيارة مسجلة',
-                )
+              ? const Text('لا توجد قطعة أرضية مسجلة')
               : DropdownButtonFormField<String>(
                   key: ValueKey(place),
                   initialValue: ref,
                   isExpanded: true,
                   decoration: InputDecoration(
-                    labelText: place == 'plot' ? 'القطعة' : 'السيارة',
+                    labelText: 'القطعة',
                     helperText: 'ما يُدفع للمراحل يُضاف لتكاليفها',
                   ),
                   items: [

@@ -10,7 +10,6 @@ DateTime parseDate(Object? v) =>
 /// أين يستثمر الشريك: في الشركة كلها، أو في صفقة واحدة محددة.
 enum PartnerScope {
   company('الشركة كلها'),
-  car('سيارة'),
   plot('قطعة أرضية'),
   warehouse('مخزن'),
   container('حاوية'),
@@ -19,14 +18,14 @@ enum PartnerScope {
   final String label;
   const PartnerScope(this.label);
 
-  /// الصفقة مختارة من السيارات أو القطع المسجلة (وليست نصاً يكتبه المدير).
-  bool get linked => this == car || this == plot || this == warehouse;
+  /// الصفقة مختارة من القطع أو المخازن المسجلة (وليست نصاً يكتبه المدير).
+  bool get linked => this == plot || this == warehouse;
 }
 
 /// شريك في المشروع يملك نسبة من الأرباح ويساهم برأس مال.
 ///
 /// شريك الشركة يأخذ نسبته من صافي ربح الشركة كلها. أما المستثمر في صفقة
-/// محددة (سيارة، قطعة أرضية، حاوية...) فيأخذ نسبته من ربح تلك الصفقة فقط.
+/// محددة (مخزن، قطعة أرضية، حاوية...) فيأخذ نسبته من ربح تلك الصفقة فقط.
 class Partner {
   final String id;
   final String name;
@@ -112,8 +111,8 @@ class WorkJob {
   final double agreed;
   final DateTime start;
 
-  /// مكان العمل: plot أو car أو other، ومعرّف القطعة أو السيارة.
-  /// ما يُدفع للمراحل يُضاف لتكاليف القطعة أو السيارة.
+  /// مكان العمل: plot أو other، ومعرّف القطعة.
+  /// ما يُدفع للمراحل يُضاف لتكاليف القطعة.
   final String place;
   final String? refId;
   final String notes;
