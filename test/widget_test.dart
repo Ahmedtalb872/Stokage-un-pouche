@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:alfakhama/data/cloud.dart';
 import 'package:alfakhama/data/storage.dart';
 import 'package:alfakhama/main.dart';
-import 'package:alfakhama/models/car.dart';
 import 'package:alfakhama/models/inventory.dart';
 import 'package:alfakhama/models/invoice.dart';
 import 'package:alfakhama/models/models.dart';
@@ -37,9 +36,6 @@ void main() {
         'المخزون',
         'الفواتير',
         'الديون',
-        'السيارات',
-        'حاويات البضاعة',
-        'القطع الأرضية',
         'المعاملات',
         'التقارير والأرباح',
         'الإعدادات',
@@ -55,7 +51,7 @@ void main() {
     });
   }
 
-  testWidgets('an investor is added to one container deal', (tester) async {
+  testWidgets('an investor is added to one other deal', (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -69,10 +65,10 @@ void main() {
 
     await tester.tap(find.text('إضافة شريك'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('حاوية'));
+    await tester.tap(find.text('صفقة أخرى'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'رقم الحاوية أو وصفها'),
+      find.widgetWithText(TextFormField, 'وصف الصفقة'),
       'MSCU 123',
     );
     await tester.enterText(find.widgetWithText(TextFormField, 'الاسم'), 'سالم');
@@ -88,10 +84,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final p = state.partners.single;
-    expect(p.scope, PartnerScope.container);
+    expect(p.scope, PartnerScope.other);
     expect(p.dealTitle, 'MSCU 123');
     expect(p.capital, 300000);
-    expect(find.text('حاوية: MSCU 123'), findsOneWidget);
+    expect(find.text('MSCU 123'), findsOneWidget);
     expect(find.text('لم تنتهِ بعد'), findsOneWidget);
   });
 
@@ -381,75 +377,20 @@ void main() {
     expect(state.stockOf(sand.id), 12);
   });
 
-  testWidgets('a car opens its expense card', (tester) async {
+  testWidgets('buy and sell open goods invoices directly', (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     final state = AppState(MemoryStorage());
     await state.load();
-    await state.seedDemoData();
     await tester.pumpWidget(AlfakhamaApp(state: state));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('السيارات').first);
-    await tester.pumpAndSettle();
-    final car = state.carsOnTheWay.first;
-    await tester.tap(find.text(car.title));
-    await tester.pumpAndSettle();
-
-    expect(find.text('بطاقة ${car.title}'), findsOneWidget);
-    expect(find.text('المصاريف منذ الشراء'), findsOneWidget);
-    expect(find.text('سعر شراء السيارة'), findsOneWidget);
-    expect(find.text('إجمالي التكلفة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('buy and sell ask which business first', (tester) async {
-    tester.view.physicalSize = const Size(1400, 1000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    final state = AppState(MemoryStorage());
-    await state.load();
-    await state.seedDemoData();
-    await tester.pumpWidget(AlfakhamaApp(state: state));
-    await tester.pumpAndSettle();
-
-    // البيع: يظهر الاختيار بين الأنشطة الثلاثة.
-    await tester.tap(find.text('بيع جديد'));
-    await tester.pumpAndSettle();
-    expect(find.text('الفخامة للسيارات'), findsOneWidget);
-    expect(find.text('الفخامة للقطع الأرضية'), findsOneWidget);
-    expect(find.text('الفخامة للتجارة العامة'), findsOneWidget);
-
-    // بيع سيارة: المعروضة في المعرض تأتي أولاً.
-    await tester.tap(find.text('الفخامة للسيارات'));
-    await tester.pumpAndSettle();
-    final car = state.cars.firstWhere((c) => c.status == CarStatus.inStock);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'المشتري'),
-      'زبون السيارة',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'سعر البيع'),
-      fmt.number(car.totalCost + 100000),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('الربح: 100,000'), findsOneWidget);
-    await tester.tap(find.text('حفظ'));
-    await tester.pumpAndSettle();
-    final sold = state.carById(car.id)!;
-    expect(sold.isSold, isTrue);
-    expect(sold.buyer, 'زبون السيارة');
-    expect(sold.profit, 100000);
-
-    // الشراء للتجارة العامة يفتح فاتورة شراء.
     await tester.tap(find.text('شراء جديد'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الفخامة للتجارة العامة'));
-    await tester.pumpAndSettle();
     expect(find.textContaining('فاتورة شراء'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('many items are added from one pasted list', (tester) async {

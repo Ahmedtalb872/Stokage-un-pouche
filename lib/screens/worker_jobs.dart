@@ -513,26 +513,32 @@ Future<void> showJobForm(BuildContext context, Worker w, {WorkJob? existing}) {
           value: start,
           onChanged: (d) => setState(() => start = d),
         ),
-        const Text('مكان العمل', style: TextStyle(fontWeight: FontWeight.bold)),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (v, label) in const [
-              ('plot', 'قطعة أرضية'),
-              ('car', 'سيارة'),
-              ('other', 'أخرى'),
-            ])
-              ChoiceChip(
-                label: Text(label),
-                selected: place == v,
-                onSelected: (_) => setState(() {
-                  place = v;
-                  ref = null;
-                }),
-              ),
-          ],
-        ),
+        // السيارات والقطع الأرضية أُزيلت؛ يظهر المكان فقط للأعمال القديمة المرتبطة بها.
+        if (place != 'other') ...[
+          const Text(
+            'مكان العمل',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (v, label) in const [
+                ('plot', 'قطعة أرضية'),
+                ('car', 'سيارة'),
+                ('other', 'أخرى'),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: place == v,
+                  onSelected: (_) => setState(() {
+                    place = v;
+                    ref = null;
+                  }),
+                ),
+            ],
+          ),
+        ],
         if (place != 'other')
           opts.isEmpty
               ? Text(

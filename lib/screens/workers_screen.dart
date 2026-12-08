@@ -740,14 +740,17 @@ Future<void> showLaborForm(
           runSpacing: 8,
           children: [
             for (final p in LaborPlace.values)
-              ChoiceChip(
-                label: Text(p.label),
-                selected: where == p,
-                onSelected: (_) => setState(() {
-                  where = p;
-                  ref = null;
-                }),
-              ),
+              if (p == LaborPlace.warehouse ||
+                  p == LaborPlace.other ||
+                  where == p)
+                ChoiceChip(
+                  label: Text(p.label),
+                  selected: where == p,
+                  onSelected: (_) => setState(() {
+                    where = p;
+                    ref = null;
+                  }),
+                ),
           ],
         ),
         if (where != LaborPlace.other)

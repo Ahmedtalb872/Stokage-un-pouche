@@ -72,7 +72,7 @@ class PartnersScreen extends StatelessWidget {
         const SizedBox(height: 16),
         const _SectionTitle(
           'مستثمرون في صفقة محددة',
-          'سيارة أو قطعة أرضية أو حاوية: نسبتهم من ربح تلك الصفقة فقط',
+          'مخزن أو صفقة أخرى: نسبتهم من ربح تلك الصفقة فقط',
         ),
         DataTableCard<Partner>(
           columns: const [
@@ -234,11 +234,15 @@ Future<void> showPartnerForm(
           runSpacing: 8,
           children: [
             for (final k in PartnerScope.values)
-              ChoiceChip(
-                label: Text(k.label),
-                selected: kind == k,
-                onSelected: (_) => setState(() => kind = k),
-              ),
+              if (k == PartnerScope.company ||
+                  k == PartnerScope.warehouse ||
+                  k == PartnerScope.other ||
+                  kind == k)
+                ChoiceChip(
+                  label: Text(k.label),
+                  selected: kind == k,
+                  onSelected: (_) => setState(() => kind = k),
+                ),
           ],
         ),
         if (kind.linked)

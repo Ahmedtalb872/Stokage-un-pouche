@@ -45,14 +45,14 @@ class DashboardScreen extends StatelessWidget {
             ),
             _QuickAction(
               title: 'شراء جديد',
-              subtitle: 'سيارة، قطعة أرضية أو بضاعة',
+              subtitle: 'فاتورة بضاعة',
               icon: Icons.inventory_2,
               color: const Color(0xFF8A5A00),
               onTap: () => startDeal(context, sale: false),
             ),
             _QuickAction(
               title: 'بيع جديد',
-              subtitle: 'سيارة، قطعة أرضية أو بضاعة',
+              subtitle: 'فاتورة بضاعة',
               icon: Icons.add_shopping_cart,
               color: const Color(0xFF00704A),
               onTap: () => startDeal(context, sale: true),
