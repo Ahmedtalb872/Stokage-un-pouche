@@ -1400,7 +1400,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
         product != null &&
         current != null &&
         current < product.costPrice;
-    final (String? helper, Color? color) = belowCost
+    final (helper, color) = belowCost
         ? (
             'أقل من سعر الشراء (${fmt.number(product.costPrice)})',
             AppColors.expense.last,
