@@ -511,19 +511,23 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
 
   Future<Uint8List> _buildImage() {
     final lang = _language;
-    return _image[lang] ??= _build().then((pdf) => pdfToJpeg(pdf)).then((b) {
+    return _image[lang] ??= _build().then((pdf) => pdfToImage(pdf)).then((b) {
       _readyImage[lang] = b;
       return b;
     });
   }
 
-  String get imageName => fileName.replaceAll('.pdf', '.jpg');
+  String get imageName => fileName.replaceAll('.pdf', '.png');
 
   @override
   void initState() {
     super.initState();
-    // تجهيز الصورة في الخلفية ما دامت المعاينة مفتوحة.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _buildImage().ignore());
+    // تجهيز الصورة في الخلفية بعد أن تظهر المعاينة، حتى لا تبطئ فتح الفاتورة.
+    _build().then((_) => Future<void>.delayed(const Duration(seconds: 2))).then(
+      (_) {
+        if (mounted) _buildImage().ignore();
+      },
+    ).ignore();
   }
 
   Future<void> _sendImage() async {

@@ -18,11 +18,11 @@ Future<void> sharePdfFile(Uint8List bytes, String filename) async {
 /// يعيد false على الهاتف إذا رفض المتصفح فتح قائمة المشاركة (مثلاً لأن
 /// الضغطة انتهت مهلتها)، فتطلب الواجهة ضغطة جديدة بدل التنزيل.
 Future<bool> shareImageFile(Uint8List bytes, String filename) async {
-  if (_isPhone && _canShareFiles(filename, 'image/jpeg')) {
-    return _shareOnPhone(bytes, filename, 'image/jpeg');
+  if (_isPhone && _canShareFiles(filename, 'image/png')) {
+    return _shareOnPhone(bytes, filename, 'image/png');
   }
   // متصفح لا يشارك الملفات (أو حاسوب): تُنزَّل الصورة.
-  _download(bytes, filename, 'image/jpeg');
+  _download(bytes, filename, 'image/png');
   return true;
 }
 
