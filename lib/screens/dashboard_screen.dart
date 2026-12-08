@@ -74,7 +74,7 @@ class DashboardScreen extends StatelessWidget {
               value: s.totalExpenses(month),
               hint: 'أوقية • هذا الشهر',
               icon: Icons.account_balance_wallet,
-              color: const Color(0xFFC0392B),
+              color: const Color(0xFFC53030),
             ),
             _Total(
               label: 'إجمالي المبيعات',
@@ -106,7 +106,7 @@ class DashboardScreen extends StatelessWidget {
                   'لنا • وعلينا ${fmt.money(s.debtsRemaining(DebtDirection.weOwe))}'
                   ' • اضغط للتفاصيل',
               icon: Icons.account_balance_wallet_outlined,
-              color: const Color(0xFF7C3AED),
+              color: const Color(0xFF274C86),
               onTap: () {
                 final go = ShellNav.maybeOf(context)?.go;
                 Navigator.push(
@@ -415,7 +415,7 @@ class _RecentTransactions extends StatelessWidget {
       const Color(0xFFE2F4EA),
     ),
     TxCategory.supplies => (const Color(0xFF8A5A00), const Color(0xFFFCEFD0)),
-    _ => (const Color(0xFFC0392B), const Color(0xFFFDE8E6)),
+    _ => (const Color(0xFFC53030), const Color(0xFFFDE9E9)),
   };
 
   @override

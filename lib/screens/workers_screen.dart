@@ -153,7 +153,7 @@ class WorkerCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: w.active ? AppColors.gold : Colors.grey.shade400,
+                    color: w.active ? AppColors.gold : AppColors.muted,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(

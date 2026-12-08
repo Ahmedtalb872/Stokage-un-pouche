@@ -12,11 +12,11 @@ import 'invoice_pdf.dart' show loadPdfTheme;
 const _brand = PdfColor.fromInt(0xFF0B1F3A);
 const _brandDark = PdfColor.fromInt(0xFF07162B);
 const _gold = PdfColor.fromInt(0xFFF2B33D);
-const _muted = PdfColor.fromInt(0xFF6B7280);
-const _line = PdfColor.fromInt(0xFFE3E7EF);
-const _panel = PdfColor.fromInt(0xFFF3F6F4);
+const _muted = PdfColor.fromInt(0xFF5B6B82);
+const _line = PdfColor.fromInt(0xFFE6EBF3);
+const _panel = PdfColor.fromInt(0xFFF5EFE4);
 const _green = PdfColor.fromInt(0xFF00704A);
-const _red = PdfColor.fromInt(0xFFB91C1C);
+const _red = PdfColor.fromInt(0xFFC53030);
 
 /// بطاقة مصاريف السيارة: معلوماتها وشحنها وكل ما دُفع فيها منذ الشراء.
 Future<Uint8List> buildCarCardPdf({
@@ -86,8 +86,8 @@ Future<Uint8List> buildCarCardPdf({
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
               color: car.profit! >= 0
-                  ? const PdfColor.fromInt(0xFFEAF7EE)
-                  : const PdfColor.fromInt(0xFFFDECEC),
+                  ? const PdfColor.fromInt(0xFFE2F4EA)
+                  : const PdfColor.fromInt(0xFFFDE9E9),
               borderRadius: pw.BorderRadius.circular(8),
             ),
             child: pw.Row(

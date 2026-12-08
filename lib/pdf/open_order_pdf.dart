@@ -13,11 +13,11 @@ import 'invoice_strings.dart' show InvoiceStrings;
 const _brand = PdfColor.fromInt(0xFF0B1F3A);
 const _brandDark = PdfColor.fromInt(0xFF07162B);
 const _gold = PdfColor.fromInt(0xFFF2B33D);
-const _muted = PdfColor.fromInt(0xFF6B7280);
-const _line = PdfColor.fromInt(0xFFE3E7EF);
-const _panel = PdfColor.fromInt(0xFFF3F6F4);
+const _muted = PdfColor.fromInt(0xFF5B6B82);
+const _line = PdfColor.fromInt(0xFFE6EBF3);
+const _panel = PdfColor.fromInt(0xFFF5EFE4);
 const _green = PdfColor.fromInt(0xFF00704A);
-const _red = PdfColor.fromInt(0xFFB91C1C);
+const _red = PdfColor.fromInt(0xFFC53030);
 const _blue = PdfColor.fromInt(0xFF274C86);
 
 /// كشف الفاتورة المفتوحة: الملخص، ثم لكل مخزن أصنافه (الأصلية والمأخوذ

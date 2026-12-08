@@ -65,10 +65,17 @@ class AlfakhamaApp extends StatelessWidget {
 
 ThemeData _theme(Brightness b) {
   final dark = b == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(seedColor: AppColors.seed, brightness: b);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.seed,
+    brightness: b,
+  ).copyWith(
+    primary: dark ? AppColors.gold : AppColors.brand,
+    secondary: AppColors.gold,
+    error: AppColors.bad,
+  );
   return ThemeData(
     useMaterial3: true,
-    fontFamily: 'ReadexPro',
+    fontFamily: 'Tajawal',
     colorScheme: scheme,
     scaffoldBackgroundColor: dark
         ? AppColors.darkBackground
@@ -120,7 +127,7 @@ ThemeData _theme(Brightness b) {
       labelColor: dark ? scheme.primary : AppColors.brand,
       indicatorColor: dark ? scheme.primary : AppColors.brand,
       labelStyle: const TextStyle(
-        fontFamily: 'ReadexPro',
+        fontFamily: 'Tajawal',
         fontWeight: FontWeight.bold,
       ),
     ),

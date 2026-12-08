@@ -12,9 +12,9 @@ import 'invoice_pdf.dart' show loadPdfTheme;
 const _brand = PdfColor.fromInt(0xFF0B1F3A);
 const _brandDark = PdfColor.fromInt(0xFF07162B);
 const _gold = PdfColor.fromInt(0xFFF2B33D);
-const _ink = PdfColor.fromInt(0xFF111827);
-const _muted = PdfColor.fromInt(0xFF6B7280);
-const _paper = PdfColor.fromInt(0xFFFFFCF5);
+const _ink = PdfColor.fromInt(0xFF0B1F3A);
+const _muted = PdfColor.fromInt(0xFF5B6B82);
+const _paper = PdfColor.fromInt(0xFFFAF7F1);
 
 /// مقاس البطاقات البنكية وبطاقات التعريف (ISO 7810 ID-1).
 final workerCardFormat = PdfPageFormat(

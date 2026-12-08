@@ -13,41 +13,41 @@ import 'invoice_strings.dart';
 export 'invoice_strings.dart' show InvoiceLanguage;
 
 // ألوان التصميم: رأس أزرق فاتح، رأس جدول أزرق، وبطاقات بيضاء بحواف ناعمة.
-const _ink = PdfColor.fromInt(0xFF111827);
-const _muted = PdfColor.fromInt(0xFF6B7280);
+const _ink = PdfColor.fromInt(0xFF0B1F3A);
+const _muted = PdfColor.fromInt(0xFF5B6B82);
 const _blue = PdfColor.fromInt(0xFF274C86);
-const _blueDark = PdfColor.fromInt(0xFF2B5BC9);
-const _blueLight = PdfColor.fromInt(0xFF4A7BE3);
-const _headTop = PdfColor.fromInt(0xFFEAF0FB);
-const _headBottom = PdfColor.fromInt(0xFFF6F8FE);
-const _headBorder = PdfColor.fromInt(0xFFD5DFF3);
-const _panel = PdfColor.fromInt(0xFFF3F6FC);
-const _panelHead = PdfColor.fromInt(0xFFE4EAF5);
-const _rowTint = PdfColor.fromInt(0xFFF1F4FA);
-const _line = PdfColor.fromInt(0xFFE3E7EF);
-const _cardBorder = PdfColor.fromInt(0xFFD9DEE8);
+const _blueDark = PdfColor.fromInt(0xFF274C86);
+const _blueLight = PdfColor.fromInt(0xFF274C86);
+const _headTop = PdfColor.fromInt(0xFFE6EBF3);
+const _headBottom = PdfColor.fromInt(0xFFFAF7F1);
+const _headBorder = PdfColor.fromInt(0xFFE6EBF3);
+const _panel = PdfColor.fromInt(0xFFFAF7F1);
+const _panelHead = PdfColor.fromInt(0xFFE6EBF3);
+const _rowTint = PdfColor.fromInt(0xFFFAF7F1);
+const _line = PdfColor.fromInt(0xFFE6EBF3);
+const _cardBorder = PdfColor.fromInt(0xFFE6EBF3);
 
 /// لون الشارات والمربعات: نص/إطار وخلفية.
 typedef _Tone = ({PdfColor fg, PdfColor bg, PdfColor border});
 const _toneBlue = (
   fg: PdfColor.fromInt(0xFF274C86),
-  bg: PdfColor.fromInt(0xFFEAF1FE),
-  border: PdfColor.fromInt(0xFF9DB7EE),
+  bg: PdfColor.fromInt(0xFFE6EBF3),
+  border: PdfColor.fromInt(0xFFE6EBF3),
 );
 const _toneGreen = (
   fg: PdfColor.fromInt(0xFF00704A),
-  bg: PdfColor.fromInt(0xFFEAF7EE),
-  border: PdfColor.fromInt(0xFF9FD8B0),
+  bg: PdfColor.fromInt(0xFFE2F4EA),
+  border: PdfColor.fromInt(0xFFE2F4EA),
 );
 const _toneAmber = (
-  fg: PdfColor.fromInt(0xFFA16207),
-  bg: PdfColor.fromInt(0xFFFFF6D6),
+  fg: PdfColor.fromInt(0xFF8A5A00),
+  bg: PdfColor.fromInt(0xFFFCEFD0),
   border: PdfColor.fromInt(0xFFF2B33D),
 );
 const _toneRed = (
-  fg: PdfColor.fromInt(0xFFB91C1C),
-  bg: PdfColor.fromInt(0xFFFDECEC),
-  border: PdfColor.fromInt(0xFFF1A7A7),
+  fg: PdfColor.fromInt(0xFFC53030),
+  bg: PdfColor.fromInt(0xFFFDE9E9),
+  border: PdfColor.fromInt(0xFFFDE9E9),
 );
 
 /// رموز أيقونات Material الموجودة في assets/fonts/InvoiceIcons.ttf.
@@ -68,7 +68,7 @@ abstract final class _Icons {
 
 pw.ThemeData? _theme;
 
-/// يحمّل خط Readex Pro وخط الأيقونات مرة واحدة؛ خطوط PDF الافتراضية لا تدعم العربية.
+/// يحمّل خط Readex Pro (للـPDF لأن Tajawal لا يحتوي أشكال الحروف المتصلة) وخط الأيقونات مرة واحدة؛ خطوط PDF الافتراضية لا تدعم العربية.
 /// نوسّع مسافة الكلمات قليلاً لتتضح الكلمات العربية.
 Future<pw.ThemeData> loadPdfTheme() async {
   if (_theme != null) return _theme!;

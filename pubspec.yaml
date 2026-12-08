@@ -69,6 +69,12 @@ flutter:
   uses-material-design: true
 
   fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+    # خط PDF: مكتبة PDF لا تشكّل العربية، وتحتاج أشكال الحروف المتصلة الموجودة في هذا الملف.
     - family: ReadexPro
       fonts:
         - asset: assets/fonts/ReadexPro-Regular.ttf

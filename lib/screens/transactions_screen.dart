@@ -93,7 +93,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               t.type.label,
               style: TextStyle(
                 color: t.type == TxType.income
-                    ? Colors.green.shade700
+                    ? AppColors.good
                     : Theme.of(context).colorScheme.error,
               ),
             ),

@@ -198,7 +198,7 @@ class _StatusChip extends StatelessWidget {
       PlotStatus.land => AppColors.capital.last,
       PlotStatus.building => AppColors.workers.last,
       PlotStatus.ready => AppColors.income.last,
-      PlotStatus.sold => Colors.grey.shade700,
+      PlotStatus.sold => AppColors.muted,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

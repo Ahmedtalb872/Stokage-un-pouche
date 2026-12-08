@@ -260,11 +260,11 @@ class CarStatusChip extends StatelessWidget {
     final color = late
         ? AppColors.expense.last
         : switch (car.status) {
-            CarStatus.purchased => Colors.blueGrey.shade600,
+            CarStatus.purchased => AppColors.navyBlue,
             CarStatus.atSea => AppColors.capital.last,
             CarStatus.atPort => AppColors.workers.last,
             CarStatus.inStock => AppColors.income.last,
-            CarStatus.sold => Colors.grey.shade700,
+            CarStatus.sold => AppColors.muted,
           };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

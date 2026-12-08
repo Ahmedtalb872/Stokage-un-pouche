@@ -978,7 +978,7 @@ Future<void> showBulkProductsForm(BuildContext context) {
                   label: Text(n, textDirection: TextDirection.ltr),
                   visualDensity: VisualDensity.compact,
                   backgroundColor: existing.contains(n.toLowerCase())
-                      ? Colors.grey.shade300
+                      ? AppColors.muted
                       : null,
                 ),
             ],
@@ -1098,7 +1098,7 @@ Future<void> showProductForm(BuildContext context, {Product? existing}) {
         if (s.warehouses.isEmpty)
           const Text(
             'لا توجد مخازن بعد: أضف مخزناً من تبويب «المخازن» لتسجيل كمية الصنف',
-            style: TextStyle(color: Colors.orange),
+            style: TextStyle(color: AppColors.warn),
           )
         else ...[
           DropdownButtonFormField<String>(
