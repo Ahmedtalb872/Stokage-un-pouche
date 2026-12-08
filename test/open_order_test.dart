@@ -87,7 +87,7 @@ void main() {
     },
   );
 
-  test('reserved goods are not sold to other customers', () async {
+  test('goods can be sold beyond the free stock', () async {
     await s.saveOpenOrder(order());
     // في المخزن 1200، منها 1000 محجوزة: يمكن بيع 200 فقط لغيره.
     Invoice sale(double qty) => Invoice(
@@ -98,7 +98,8 @@ void main() {
       warehouseId: 'w',
       lines: [InvoiceLine(productId: 'p', qty: qty, unitPrice: 150)],
     );
-    expect(() => s.saveInvoice(sale(201)), throwsStateError);
+    // البيع مسموح حتى لو تجاوز المتاح.
+    await s.saveInvoice(sale(201));
     await s.saveInvoice(sale(200));
     // ولا تُحجز كمية غير متوفرة.
     expect(

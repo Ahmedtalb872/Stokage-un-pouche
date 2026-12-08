@@ -1374,7 +1374,8 @@ class AppState extends ChangeNotifier {
   /// يحفظ حركة مخزون، وينشئ/يحدّث/يحذف المعاملة المالية المرتبطة بها.
   /// يرمي [StateError] إذا كانت الكمية الصادرة أكبر من المتاح.
   Future<void> saveMove(StockMove m) async {
-    if (m.type.decreasesSource) {
+    // البيع مسموح حتى لو كان المخزون صفراً؛ بقية الحركات الصادرة لا تتجاوز المتاح.
+    if (m.type.decreasesSource && m.type != MoveType.sale) {
       final available = stockOf(
         m.productId,
         warehouseId: m.warehouseId,
@@ -1521,28 +1522,7 @@ class AppState extends ChangeNotifier {
           }
         }
       }
-      for (final e in needed.entries) {
-        // الكميات المحجوزة لزبائن الفواتير المفتوحة لا تُباع لغيرهم.
-        final available =
-            stockOf(
-              e.key,
-              warehouseId: inv.warehouseId,
-              excludeInvoiceId: inv.id,
-            ) -
-            reservedQty(
-              e.key,
-              warehouseId: inv.warehouseId,
-              excludeOrderId: inv.openOrderId,
-              excludeInvoiceId: inv.id,
-            );
-        if (e.value > available + 1e-9) {
-          throw StateError(
-            'لا توجد كمية كافية من "${productById(e.key)?.name}": '
-            'المتاح ${fmt.number(available)} فقط. سجّل فاتورة شراء أو أضف '
-            'الكمية من صفحة المخزون أولاً',
-          );
-        }
-      }
+      // البيع مسموح حتى لو كان المخزون صفراً؛ يصبح الرصيد سالباً.
     }
 
     _moves.removeWhere((m) => m.invoiceId == inv.id);

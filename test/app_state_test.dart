@@ -172,10 +172,10 @@ void main() {
 
     test('cannot issue more than available', () async {
       await s.saveMove(move(MoveType.stockIn, 10, id: 'in'));
-      expect(
-        () => s.saveMove(move(MoveType.sale, 11, price: 15)),
-        throwsStateError,
-      );
+      // البيع مسموح حتى لو تجاوز المتاح، فيصبح المخزون سالباً.
+      await s.saveMove(move(MoveType.sale, 11, price: 15, id: 'sold'));
+      expect(s.stockOf('p', warehouseId: 'w1'), -1);
+      await s.deleteMove('sold');
       expect(
         () => s.saveMove(move(MoveType.transfer, 1, wh: 'w2', to: 'w1')),
         throwsStateError,
