@@ -214,6 +214,10 @@ void main() {
       find.widgetWithText(TextFormField, 'المبلغ المدفوع للعمال'),
       '12000',
     );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'المسؤول عن الدفع'),
+      'أحمد',
+    );
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
