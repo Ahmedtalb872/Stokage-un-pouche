@@ -7,6 +7,7 @@ import '../theme/app_colors.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
 import '../widgets/data_table_card.dart';
+import 'invoices_screen.dart';
 
 class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
@@ -106,11 +107,43 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             Text(s.personName(t.personId) ?? '-'),
             Text(t.note),
           ],
-          onEdit: (t) => s.isLinkedTransaction(t.id)
-              ? _stockTxNotice(context)
-              : showTransactionForm(context, existing: t),
+          onEdit: (t) {
+            final inv = s.invoices.where((i) => i.txId == t.id).firstOrNull;
+            if (inv != null) {
+              openInvoiceEditor(context, inv.type, existing: inv);
+            } else if (s.isLinkedTransaction(t.id)) {
+              _stockTxNotice(context);
+            } else {
+              showTransactionForm(context, existing: t);
+            }
+          },
           onDelete: (t) async {
-            if (s.isLinkedTransaction(t.id)) return _stockTxNotice(context);
+            // معاملة الفاتورة تُحذف مع فاتورتها، ومعاملة حركة المخزون مع حركتها.
+            final inv = s.invoices.where((i) => i.txId == t.id).firstOrNull;
+            final move = s.moves.where((m) => m.txId == t.id).firstOrNull;
+            if (inv != null || move != null) {
+              final ok = await confirmDelete(
+                context,
+                inv != null
+                    ? '${inv.type.label} ${inv.number}'
+                    : 'حركة المخزون ${fmt.money(t.amount)}',
+                detail: 'ستُحذف المعاملة معها ويُعاد المخزون كما كان.',
+              );
+              if (!ok || !context.mounted) return;
+              try {
+                if (inv != null) {
+                  await s.deleteInvoice(inv.id);
+                } else {
+                  await s.deleteMove(move!.id);
+                }
+              } on StateError catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              }
+              return;
+            }
             if (await confirmDelete(
               context,
               '${t.category.label} ${fmt.money(t.amount)}',
@@ -126,15 +159,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
 /// معاملات الشراء والبيع المرتبطة بالمخزون أو الفواتير تُعدَّل من شاشتها
 /// حتى لا تختلف الكميات عن المبالغ.
-void _stockTxNotice(
-  BuildContext context,
-) => ScaffoldMessenger.of(context).showSnackBar(
-  const SnackBar(
-    content: Text(
-      'هذه المعاملة مرتبطة بفاتورة أو حركة مخزون؛ عدّلها أو احذفها من شاشتها',
-    ),
-  ),
-);
+void _stockTxNotice(BuildContext context) => ScaffoldMessenger.of(context)
+    .showSnackBar(
+      const SnackBar(
+        content: Text(
+          'هذه المعاملة مرتبطة بحركة مخزون؛ عدّلها من صفحة المخزون، أو احذفها من هنا',
+        ),
+      ),
+    );
 
 Future<void> showTransactionForm(
   BuildContext context, {
