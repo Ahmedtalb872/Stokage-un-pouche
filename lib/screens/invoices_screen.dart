@@ -15,6 +15,7 @@ import '../utils/pdf_image.dart';
 import '../utils/share_pdf.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
+import 'inventory_screen.dart';
 import 'invoice_delivery.dart';
 import 'open_orders.dart';
 import '../widgets/product_thumb.dart';
@@ -418,13 +419,16 @@ Future<void> openInvoiceEditor(
   Supplier? supplier,
 }) async {
   final s = context.read<AppState>();
-  if (s.products.isEmpty || s.warehouses.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('أضف مخزناً وصنفاً من شاشة المخازن قبل إنشاء فاتورة'),
-      ),
-    );
-    return;
+  // لا مخزن أو لا صنف بعد: نفتح نموذج الإضافة مباشرة ثم نكمل إلى الفاتورة.
+  if (s.warehouses.isEmpty) {
+    _hint(context, 'أضف أولاً المخزن الذي تُحفظ فيه البضاعة');
+    await showWarehouseForm(context);
+    if (!context.mounted || s.warehouses.isEmpty) return;
+  }
+  if (s.products.isEmpty) {
+    _hint(context, 'أضف الصنف (مثل: تمر) وسعره، ثم تُفتح الفاتورة');
+    await showProductForm(context);
+    if (!context.mounted || s.products.isEmpty) return;
   }
   final saved = await Navigator.of(context).push<Invoice>(
     MaterialPageRoute(
@@ -670,6 +674,12 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
       ),
     );
   }
+}
+
+void _hint(BuildContext context, String text) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 }
 
 /// صفحة إنشاء وتعديل فاتورة بعدة أصناف.
