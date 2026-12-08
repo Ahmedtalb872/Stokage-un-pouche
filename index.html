@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>الفخامة</title>
+<title>الفخامة للتمور</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -165,7 +165,7 @@ table.sheet tr.flt-row input{width:100%;min-width:90px;padding:6px 8px;font-size
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="logo">ف</span>الفخامة</div>
+    <div class="brand"><span class="logo">ف</span>الفخامة للتمور</div>
     <div style="display:flex;align-items:center;gap:10px">
       <button id="installBtn" class="btn ghost sm" hidden>تثبيت التطبيق</button>
       <div id="title"></div>
@@ -629,7 +629,7 @@ function viewInvoice(){
     </div>
     <div id="invPaper" class="inv ${cfg.paper === 'thermal' ? 'thermal' : ''}">
       <div class="inv-head">
-        <div><div class="inv-store">الفخامة</div><div class="muted">${esc(cfg.title)}</div></div>
+        <div><div class="inv-store">الفخامة للتمور</div><div class="muted">${esc(cfg.title)}</div></div>
         <div style="text-align:left"><div>المرجع: ${esc(sale.id.slice(-6))}</div><div class="muted">${sale.date}${cfg.showTime ? ' ' + esc(sale.time || '') : ''}</div></div>
       </div>
       ${cfg.showCustomer ? `<div class="inv-meta">

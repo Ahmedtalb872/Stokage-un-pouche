@@ -1,6 +1,6 @@
 {
-  "name": "الفخامة — نظام المخزون والمبيعات",
-  "short_name": "الفخامة",
+  "name": "الفخامة للتمور — نظام المخزون والمبيعات",
+  "short_name": "الفخامة للتمور",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
