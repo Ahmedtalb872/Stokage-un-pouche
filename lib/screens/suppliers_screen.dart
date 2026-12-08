@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/inventory.dart';
 import '../models/models.dart';
 import '../models/supplier.dart';
 import '../state/app_state.dart';
