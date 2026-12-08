@@ -1426,9 +1426,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
         labelText: 'سعر الفرد',
         helperText: helper,
         helperMaxLines: 2,
-        helperStyle: color == null
-            ? null
-            : TextStyle(color: color, fontWeight: FontWeight.bold),
+        helperStyle: TextStyle(color: color, fontWeight: FontWeight.bold),
         suffixIcon: diff == 0
             ? null
             : IconButton(
