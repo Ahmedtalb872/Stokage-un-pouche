@@ -15,9 +15,10 @@ import 'debts_screen.dart';
 
 /// الموردون: من نشتري منهم، مع مجموع المشتريات والباقي لهم علينا.
 ///
+/// قسم الموردين داخل شاشة الديون: من نشتري منهم، وما علينا لهم.
 /// المورد الجديد في فاتورة شراء يُضاف هنا تلقائياً.
-class SuppliersScreen extends StatelessWidget {
-  const SuppliersScreen({super.key});
+class SuppliersSection extends StatelessWidget {
+  const SuppliersSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -26,16 +27,28 @@ class SuppliersScreen extends StatelessWidget {
     final purchased = list.fold<double>(0, (a, x) => a + s.purchasedFrom(x));
     final owed = list.fold<double>(0, (a, x) => a + s.owedTo(x));
 
-    return ListView(
-      padding: pagePadding,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PageHeader(
-          title: 'الموردون',
-          icon: Icons.local_shipping_outlined,
-          subtitle: 'من نشتري منهم البضاعة، وكم اشترينا، وكم بقي لهم علينا',
-          actionLabel: 'إضافة مورد',
-          onAction: () => showSupplierForm(context),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'الموردون',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: () => showSupplierForm(context),
+              icon: const Icon(Icons.add),
+              label: const Text('إضافة مورد'),
+            ),
+          ],
         ),
+        const SizedBox(height: 4),
+        const Text('من نشتري منهم البضاعة، وكم اشترينا، وكم بقي لهم علينا'),
+        const SizedBox(height: 12),
         StatGrid(
           children: [
             StatCard(

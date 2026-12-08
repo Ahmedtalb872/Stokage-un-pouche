@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
 import '../widgets/data_table_card.dart';
+import 'suppliers_screen.dart';
 
 /// الديون: ما لنا عند الزبائن وما علينا للموردين، مع التسديدات.
 class DebtsScreen extends StatefulWidget {
@@ -134,6 +135,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
             }
           },
         ),
+        const SizedBox(height: 28),
+        const SuppliersSection(),
       ],
     );
   }
