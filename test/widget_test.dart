@@ -384,6 +384,7 @@ void main() {
 
     final state = AppState(MemoryStorage());
     await state.load();
+    await state.seedDemoData();
     await tester.pumpWidget(AlfakhamaApp(state: state));
     await tester.pumpAndSettle();
 
