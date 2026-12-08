@@ -377,7 +377,7 @@ void main() {
     expect(state.stockOf(sand.id), 12);
   });
 
-  testWidgets('buy and sell open goods invoices directly', (tester) async {
+  testWidgets('a purchase asks for the warehouse first', (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -388,9 +388,15 @@ void main() {
     await tester.pumpWidget(AlfakhamaApp(state: state));
     await tester.pumpAndSettle();
 
+    // الشراء يسأل عن المخزن أولاً، ثم تُفتح الفاتورة بالمخزن المختار.
     await tester.tap(find.text('شراء جديد'));
     await tester.pumpAndSettle();
+    expect(find.text('اختر المخزن الذي تشتري له'), findsOneWidget);
+    final branch = state.warehouses.last;
+    await tester.tap(find.text(branch.name).last);
+    await tester.pumpAndSettle();
     expect(find.textContaining('فاتورة شراء'), findsWidgets);
+    expect(find.text(branch.name), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

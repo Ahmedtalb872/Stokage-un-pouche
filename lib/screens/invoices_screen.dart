@@ -413,6 +413,7 @@ Future<void> openInvoiceEditor(
   BuildContext context,
   InvoiceType type, {
   Invoice? existing,
+  String? warehouseId,
 }) async {
   final s = context.read<AppState>();
   if (s.products.isEmpty || s.warehouses.isEmpty) {
@@ -427,7 +428,11 @@ Future<void> openInvoiceEditor(
     MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider.value(
         value: s,
-        child: InvoiceEditorPage(type: type, existing: existing),
+        child: InvoiceEditorPage(
+          type: type,
+          existing: existing,
+          warehouseId: warehouseId,
+        ),
       ),
     ),
   );
@@ -664,7 +669,15 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
 class InvoiceEditorPage extends StatefulWidget {
   final InvoiceType type;
   final Invoice? existing;
-  const InvoiceEditorPage({super.key, required this.type, this.existing});
+
+  /// المخزن المختار مسبقاً لفاتورة جديدة (مثل الشراء لمخزن معيّن).
+  final String? warehouseId;
+  const InvoiceEditorPage({
+    super.key,
+    required this.type,
+    this.existing,
+    this.warehouseId,
+  });
 
   @override
   State<InvoiceEditorPage> createState() => _InvoiceEditorPageState();
@@ -716,7 +729,11 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     super.initState();
     final e = widget.existing;
     _number = e?.number ?? s.nextInvoiceNumber(widget.type);
-    _warehouseId = e?.warehouseId ?? s.warehouses.first.id;
+    _warehouseId =
+        e?.warehouseId ??
+        (s.warehouseById(widget.warehouseId) != null
+            ? widget.warehouseId!
+            : s.warehouses.first.id);
     _date = e?.date ?? DateTime.now();
     _party = TextEditingController(text: e?.partyName);
     _phone = TextEditingController(text: e?.partyPhone);

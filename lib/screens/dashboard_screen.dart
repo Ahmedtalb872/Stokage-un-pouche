@@ -14,7 +14,6 @@ import '../widgets/data_table_card.dart';
 import '../widgets/shell_nav.dart';
 import 'business_actions.dart';
 import 'daily_screens.dart';
-import 'inventory_screen.dart';
 import 'sales_log_screen.dart';
 
 /// الصفحة الرئيسية: ترحيب، اختصارات سريعة، ثلاثة أرقام، وآخر المعاملات.
@@ -40,22 +39,15 @@ class DashboardScreen extends StatelessWidget {
         _Grid(
           children: [
             _QuickAction(
-              title: 'إضافة منتج',
-              subtitle: 'إدخال منتج جديد',
-              icon: Icons.view_in_ar,
-              color: const Color(0xFF274C86),
-              onTap: () => showProductForm(context),
-            ),
-            _QuickAction(
               title: 'شراء جديد',
-              subtitle: 'فاتورة بضاعة',
+              subtitle: 'اختر المخزن ثم أضف البضاعة',
               icon: Icons.inventory_2,
               color: const Color(0xFF8A5A00),
               onTap: () => startDeal(context, sale: false),
             ),
             _QuickAction(
               title: 'بيع جديد',
-              subtitle: 'فاتورة بضاعة',
+              subtitle: 'فاتورة بيع للزبون',
               icon: Icons.add_shopping_cart,
               color: const Color(0xFF00704A),
               onTap: () => startDeal(context, sale: true),
