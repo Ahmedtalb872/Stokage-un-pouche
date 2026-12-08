@@ -287,9 +287,10 @@ Future<void> showSaleEntryForm(BuildContext context, {SaleEntry? existing}) {
       TextFormField(
         controller: price,
         decoration: InputDecoration(
-          labelText: (fmt.parseNumber(net.text) ?? 0) > 0
-              ? 'سعر البيع (للكيلو)'
-              : 'سعر البيع (للكرتون)',
+          labelText: 'سعر البيع',
+          helperText: (fmt.parseNumber(net.text) ?? 0) > 0
+              ? 'للكيلو (الصنف له وزن)'
+              : 'للكرتون',
         ),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         validator: numberValidator(min: 0.01),

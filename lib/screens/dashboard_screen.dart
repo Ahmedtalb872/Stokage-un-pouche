@@ -37,8 +37,6 @@ class DashboardScreen extends StatelessWidget {
       children: [
         const _Welcome(),
         const SizedBox(height: 20),
-        _RecentSales(items: s.sales.take(8).toList()),
-        const SizedBox(height: 20),
         _Grid(
           children: [
             _QuickAction(
@@ -127,6 +125,8 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
+        _RecentSales(items: s.sales.take(8).toList()),
+        const SizedBox(height: 20),
         _RecentTransactions(items: s.transactions.take(6).toList()),
       ],
     );
@@ -436,15 +436,15 @@ class _RecentSales extends StatelessWidget {
               ),
             ],
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               FilledButton.icon(
                 onPressed: () => showSaleEntryForm(context),
                 icon: const Icon(Icons.add),
                 label: const Text('بيع جديد'),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: () => ShellNav.maybeOf(context)?.go(ShellPage.sales),
                 icon: const Text('عرض الكل'),

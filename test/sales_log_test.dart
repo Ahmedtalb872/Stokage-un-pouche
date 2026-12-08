@@ -32,7 +32,7 @@ void main() {
     expect(SaleEntry.fromJson(byWeight.toJson()).total, 211050);
   });
 
-  testWidgets('a sale is added from the dashboard', (tester) async {
+  testWidgets('a sale is added from the sales page', (tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -42,8 +42,9 @@ void main() {
     await tester.pumpWidget(AlfakhamaApp(state: state));
     await tester.pumpAndSettle();
 
-    expect(find.text('آخر المبيعات'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'بيع جديد'));
+    await tester.tap(find.text('سجل المبيعات').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بيع جديد').first);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'اسم الزبون'),
@@ -62,7 +63,7 @@ void main() {
       '210',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'سعر البيع (للكيلو)'),
+      find.widgetWithText(TextFormField, 'سعر البيع'),
       '1050',
     );
     await tester.pumpAndSettle();
