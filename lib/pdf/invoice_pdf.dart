@@ -820,96 +820,117 @@ pw.Widget paymentAccountsCard(
   List<PaymentAccount> accounts,
   String reference,
 ) {
-  final mono = pw.TextStyle(
-    fontSize: 11.5,
-    fontWeight: pw.FontWeight.bold,
-    letterSpacing: 1,
-  );
-  const label = pw.TextStyle(fontSize: 9.5, color: _muted);
+  // تصميم بهوية CODEVIE: لوح كحلي، العنوان ومرجع الدفع في الأعلى،
+  // وكل حساب بطاقة باسمه بالذهبي ورقمه كبيراً بالأبيض.
+  const panel = PdfColor.fromInt(0xFF13294D);
+  const goldSoft = PdfColor.fromInt(0x33F2B33D);
 
-  pw.Widget field(String k, pw.Widget v, {bool last = false}) => pw.Container(
-    padding: const pw.EdgeInsets.symmetric(vertical: 4),
-    decoration: last
-        ? null
-        : const pw.BoxDecoration(
-            border: pw.Border(
-              bottom: pw.BorderSide(color: _line, style: pw.BorderStyle.dashed),
-            ),
-          ),
+  pw.Widget account(PaymentAccount a) => pw.Container(
+    width: 250,
+    padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: pw.BoxDecoration(
+      color: panel,
+      border: pw.Border.all(color: goldSoft),
+      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(10)),
+    ),
     child: pw.Row(
       children: [
-        pw.Text(k, style: label),
-        pw.Spacer(),
-        v,
+        pw.Container(
+          width: 30,
+          height: 30,
+          alignment: pw.Alignment.center,
+          decoration: const pw.BoxDecoration(
+            color: _gold,
+            shape: pw.BoxShape.circle,
+          ),
+          child: _icon(_Icons.card, size: 16, color: _blue),
+        ),
+        pw.SizedBox(width: 10),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                a.name.isEmpty ? t.accountNumber : a.name,
+                textDirection: _dir(a.name),
+                style: const pw.TextStyle(fontSize: 10, color: _gold),
+              ),
+              pw.SizedBox(height: 2),
+              _ltr(
+                a.number,
+                pw.TextStyle(
+                  fontSize: 17,
+                  color: PdfColors.white,
+                  fontWeight: pw.FontWeight.bold,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     ),
   );
 
-  pw.Widget card(PaymentAccount a) {
-    final code = a.name.replaceAll(' ', '');
-    final initials = (code.length > 2 ? code.substring(0, 2) : code)
-        .toUpperCase();
-    return pw.Container(
-      width: 256,
-      padding: const pw.EdgeInsets.fromLTRB(12, 8, 12, 2),
-      decoration: pw.BoxDecoration(
-        color: PdfColors.white,
-        border: pw.Border.all(color: _cardBorder),
-        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(10)),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          pw.Row(
-            children: [
-              pw.Container(
-                width: 30,
-                height: 26,
-                alignment: pw.Alignment.center,
-                decoration: const pw.BoxDecoration(
-                  color: _blue,
-                  borderRadius: pw.BorderRadius.all(pw.Radius.circular(6)),
-                ),
-                child: pw.Text(
-                  initials,
-                  style: pw.TextStyle(
-                    color: _gold,
-                    fontSize: 10,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-              pw.SizedBox(width: 8),
-              _ltr(
-                a.name,
-                pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 6),
-          pw.Container(height: 1, color: _line),
-          field(t.accountNumber, _ltr(a.number, mono)),
-          field(
-            t.paymentReference,
-            _ltr(reference, const pw.TextStyle(fontSize: 10.5)),
-            last: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  return _card(
-    padding: const pw.EdgeInsets.all(10),
-    pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
+  return pw.Container(
+    padding: const pw.EdgeInsets.all(14),
+    decoration: const pw.BoxDecoration(
+      color: _blue,
+      borderRadius: pw.BorderRadius.all(pw.Radius.circular(14)),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
-        _sectionTitle(_Icons.card, t.paymentMethods),
-        pw.SizedBox(height: 8),
+        pw.Row(
+          children: [
+            _icon(_Icons.card, size: 18, color: _gold),
+            pw.SizedBox(width: 8),
+            pw.Expanded(
+              child: pw.Text(
+                t.paymentMethods,
+                style: pw.TextStyle(
+                  fontSize: 13,
+                  color: PdfColors.white,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: _gold),
+                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(20)),
+              ),
+              child: pw.Row(
+                mainAxisSize: pw.MainAxisSize.min,
+                children: [
+                  pw.Text(
+                    '${t.paymentReference}: ',
+                    style: const pw.TextStyle(fontSize: 9.5, color: _gold),
+                  ),
+                  _ltr(
+                    reference,
+                    pw.TextStyle(
+                      fontSize: 10,
+                      color: PdfColors.white,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 6),
+        pw.Container(height: 2, width: 40, color: _gold),
+        pw.SizedBox(height: 10),
         pw.Wrap(
           spacing: 10,
           runSpacing: 10,
-          children: [for (final a in accounts) card(a)],
+          children: [for (final a in accounts) account(a)],
         ),
       ],
     ),
