@@ -8,11 +8,43 @@ import 'package:web/web.dart' as web;
 /// (بدون رابط blob الذي كان يظهر مع الفاتورة في واتساب)، وعلى الحاسوب
 /// يُنزَّل الملف.
 Future<void> sharePdfFile(Uint8List bytes, String filename) async {
+  if (await _shareOnPhone(bytes, filename, 'application/pdf')) return;
+  await Printing.sharePdf(bytes: bytes, filename: filename);
+}
+
+/// يرسل صورة (الفاتورة كصورة): على الهاتف عبر قائمة المشاركة فتظهر صورةً
+/// في واتساب، وعلى الحاسوب تُنزَّل.
+Future<void> shareImageFile(Uint8List bytes, String filename) async {
+  if (await _shareOnPhone(bytes, filename, 'image/jpeg')) return;
+  _download(bytes, filename, 'image/jpeg');
+}
+
+void _download(Uint8List bytes, String filename, String type) {
+  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: type));
+  final url = web.URL.createObjectURL(blob);
+  final a = web.HTMLAnchorElement()
+    ..href = url
+    ..download = filename;
+  web.document.body?.append(a);
+  a.click();
+  a.remove();
+  Future.delayed(
+    const Duration(seconds: 30),
+    () => web.URL.revokeObjectURL(url),
+  );
+}
+
+/// يفتح قائمة مشاركة الهاتف بالملف وحده؛ يعيد false إذا لم تتوفر.
+Future<bool> _shareOnPhone(
+  Uint8List bytes,
+  String filename,
+  String type,
+) async {
   if (_isPhone) {
     final file = web.File(
       [bytes.toJS].toJS,
       filename,
-      web.FilePropertyBag(type: 'application/pdf'),
+      web.FilePropertyBag(type: type),
     );
     final data = web.ShareData(files: [file].toJS);
     bool canShare;
@@ -25,15 +57,15 @@ Future<void> sharePdfFile(Uint8List bytes, String filename) async {
     if (canShare) {
       try {
         await web.window.navigator.share(data).toDart;
-        return;
+        return true;
       } catch (e) {
         // أغلق المستخدم قائمة المشاركة.
-        if ('$e'.contains('AbortError')) return;
+        if ('$e'.contains('AbortError')) return true;
         // رفض المتصفح المشاركة (مثلاً انتهت مهلة الضغطة): ننزّل الملف.
       }
     }
   }
-  await Printing.sharePdf(bytes: bytes, filename: filename);
+  return false;
 }
 
 /// هاتف أو جهاز لوحي. الأجهزة اللوحية تفتح المواقع غالباً بوضع الحاسوب

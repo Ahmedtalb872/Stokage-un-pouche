@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../pdf/invoice_pdf.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
+import '../utils/pdf_image.dart';
 import '../utils/share_pdf.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
@@ -495,6 +496,35 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
   /// وتفتح المشاركة مباشرة على الهاتف بدل تنزيل يُرفق معه رابط blob.
   final _pdf = <InvoiceLanguage, Future<Uint8List>>{};
 
+  /// صورة الفاتورة لكل لغة، تُجهَّز مسبقاً حتى تفتح المشاركة فوراً عند الضغط
+  /// (المتصفح يرفض المشاركة إذا تأخرت بعد الضغطة).
+  final _image = <InvoiceLanguage, Future<Uint8List>>{};
+
+  Future<Uint8List> _buildImage() =>
+      _image[_language] ??= _build().then((pdf) => pdfToJpeg(pdf));
+
+  String get imageName => fileName.replaceAll('.pdf', '.jpg');
+
+  @override
+  void initState() {
+    super.initState();
+    // تجهيز الصورة في الخلفية ما دامت المعاينة مفتوحة.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _buildImage().ignore());
+  }
+
+  Future<void> _sendImage() async {
+    try {
+      await shareImageFile(await _buildImage(), imageName);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذّر تحويل الفاتورة إلى صورة؛ أرسلها PDF'),
+        ),
+      );
+    }
+  }
+
   Future<Uint8List> _build() => _pdf[_language] ??= buildInvoicePdf(
     invoice: invoice,
     company: widget.company,
@@ -542,12 +572,17 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
             onPressed: () =>
                 Printing.layoutPdf(name: fileName, onLayout: (_) => _build()),
           ),
+          IconButton(
+            tooltip: 'إرسال / تنزيل PDF',
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: () async => sharePdfFile(await _build(), fileName),
+          ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
             child: FilledButton.icon(
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('إرسال / تنزيل'),
-              onPressed: () async => sharePdfFile(await _build(), fileName),
+              icon: const Icon(Icons.image_outlined),
+              label: const Text('إرسال كصورة'),
+              onPressed: _sendImage,
             ),
           ),
         ],
@@ -567,7 +602,7 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
             padding: EdgeInsets.all(24),
             child: Text(
               'تعذّر عرض المعاينة في هذا المتصفح.\n'
-              'استخدم زر «إرسال / تنزيل» أو «طباعة» في الأعلى.',
+              'استخدم زر «إرسال كصورة» أو «طباعة» في الأعلى.',
               textAlign: TextAlign.center,
             ),
           ),
