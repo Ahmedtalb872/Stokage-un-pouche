@@ -10,6 +10,7 @@ import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
 import '../widgets/data_table_card.dart';
 import 'business_actions.dart';
+import 'debts_screen.dart';
 
 /// الموردون: من نشتري منهم، مع مجموع المشتريات والباقي لهم علينا.
 ///
@@ -268,6 +269,29 @@ class _SupplierDetails extends StatelessWidget {
                 ),
               ),
           const SizedBox(height: 16),
+          const Text(
+            'فواتير الشراء',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          if (s.purchasesFrom(sup).isEmpty)
+            const _Hint('لا توجد فواتير شراء من هذا المورد بعد')
+          else
+            for (final inv in s.purchasesFrom(sup))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('فاتورة ${inv.number}'),
+                subtitle: Text(
+                  'الأصل ${fmt.money(inv.total)} • الباقي '
+                  '${fmt.money(s.debtForInvoice(inv.id)?.remaining ?? 0)}'
+                  ' • ${fmt.date(inv.date)}',
+                ),
+                trailing: TextButton.icon(
+                  onPressed: () => showPurchasePayments(context, inv.id),
+                  icon: const Icon(Icons.payments_outlined),
+                  label: const Text('دفعات'),
+                ),
+              ),
+          const SizedBox(height: 16),
           _Heading(
             title: 'الدفعات المقدمة',
             action: 'دفعة مقدمة',
@@ -432,4 +456,125 @@ Future<void> _advanceForm(BuildContext context, Supplier sup) {
       ),
     ),
   );
+}
+
+/// دفعات فاتورة شراء: الأصل، ما دُفع، والباقي، مع زر لتسجيل دفعة جديدة.
+Future<void> showPurchasePayments(BuildContext context, String invoiceId) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => ChangeNotifierProvider.value(
+      value: context.read<AppState>(),
+      child: _PurchasePayments(invoiceId: invoiceId),
+    ),
+  );
+}
+
+class _PurchasePayments extends StatelessWidget {
+  final String invoiceId;
+  const _PurchasePayments({required this.invoiceId});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final inv = s.invoiceById(invoiceId);
+    if (inv == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('هذه الفاتورة لم تعد موجودة'),
+      );
+    }
+    final debt = s.debtForInvoice(inv.id);
+    final remaining = debt?.remaining ?? 0;
+    // المدفوع: المقدمة المخصومة، ثم ما دُفع يوم الشراء، ثم الدفعات اللاحقة.
+    final atPurchase = inv.total - inv.prepaid - (debt?.amount ?? 0);
+    final later = debt?.paid ?? 0;
+    final paid = inv.prepaid + atPurchase + later;
+    final payments = [...?debt?.payments]
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'فاتورة ${inv.number} • ${inv.partyName}',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 14),
+          StatGrid(
+            children: [
+              StatCard(
+                label: 'الأصل',
+                value: fmt.money(inv.total),
+                icon: Icons.receipt_long_outlined,
+                colors: AppColors.capital,
+              ),
+              StatCard(
+                label: 'المدفوع',
+                value: fmt.money(paid),
+                icon: Icons.payments_outlined,
+                colors: AppColors.cash,
+              ),
+              StatCard(
+                label: 'الباقي',
+                value: fmt.money(remaining),
+                icon: Icons.account_balance_wallet_outlined,
+                colors: remaining > 0.0001 ? AppColors.expense : AppColors.ok,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (inv.prepaid > 0)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.savings_outlined),
+              title: Text('خصم من الدفعة المقدمة: ${fmt.money(inv.prepaid)}'),
+            ),
+          if (atPurchase > 0.0001)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.payments_outlined),
+              title: Text('دُفع عند الاستلام: ${fmt.money(atPurchase)}'),
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'الدفعات بعد الاستلام',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: debt != null && remaining > 0.0001
+                    ? () => showDebtPaymentForm(context, debt)
+                    : null,
+                icon: const Icon(Icons.add),
+                label: const Text('تسجيل دفعة'),
+              ),
+            ],
+          ),
+          if (payments.isEmpty)
+            const _Hint('لم تُسجَّل دفعات بعد')
+          else
+            for (final p in payments)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(fmt.money(p.amount)),
+                subtitle: Text(
+                  [fmt.date(p.date), if (p.note.isNotEmpty) p.note].join(' • '),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
 }

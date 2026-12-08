@@ -1388,9 +1388,11 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   /// سعر الفرد قابل للتعديل لكل عميل؛ تحته الفرق عن السعر المسجل للصنف،
   /// وتحذير إذا صار سعر البيع أقل من سعر الشراء.
   Widget _priceField(_LineDraft l, Product? product) {
+    // في الشراء يُقارن السعر بالسعر الأصلي عند المورد إن كان مسجلاً.
+    final ownPrice = product == null ? null : _supplier?.priceOf(product.id);
     final base = product == null
         ? null
-        : (_isSale ? product.salePrice : product.costPrice);
+        : (ownPrice ?? (_isSale ? product.salePrice : product.costPrice));
     final current = fmt.parseNumber(l.price.text);
     final diff = base == null || current == null ? 0.0 : current - base;
     final belowCost =
@@ -1410,7 +1412,14 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
           )
         : diff < 0
         ? ('تخفيض ${fmt.number(-diff)} عن ${fmt.number(base!)}', AppColors.gold)
-        : (base == null ? null : 'السعر المسجل', null);
+        : (
+            base == null
+                ? null
+                : ownPrice != null
+                ? 'السعر الأصلي عند المورد: ${fmt.number(ownPrice)}'
+                : 'السعر المسجل',
+            AppColors.brand,
+          );
     return TextFormField(
       controller: l.price,
       decoration: InputDecoration(
