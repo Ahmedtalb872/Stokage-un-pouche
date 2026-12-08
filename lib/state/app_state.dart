@@ -1458,6 +1458,9 @@ class AppState extends ChangeNotifier {
                       ?.unitCost ??
                   productById(l.productId)?.costPrice ??
                   0,
+              warehouseId: l.warehouseId,
+              cartons: l.cartons,
+              cartonWeight: l.cartonWeight,
             ).toJson(),
         ],
       });
@@ -2070,8 +2073,8 @@ class AppState extends ChangeNotifier {
         if (unit <= 0) missing = true;
         c += unit * l.qty;
         details.add(
-          '${name(l.productId)}: ${fmt.number(l.qty)} × ${fmt.money(l.unitPrice)}'
-          ' • شراء ${fmt.money(unit)} • ربح ${fmt.money((l.unitPrice - unit) * l.qty)}',
+          '${name(l.productId)}: ${fmt.number(l.netQty)} × ${fmt.money(l.unitPrice)}'
+          ' • شراء ${fmt.money(unit)} • ربح ${fmt.money(l.total - unit * l.qty)}',
         );
       }
       if (inv.discount > 0) details.add('خصم: ${fmt.money(inv.discount)}');

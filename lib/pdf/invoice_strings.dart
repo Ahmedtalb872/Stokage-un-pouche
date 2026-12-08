@@ -37,6 +37,7 @@ class InvoiceStrings {
   final String debt;
   final String item;
   final String quantity;
+  final String cartonsLess;
   final String unitPrice;
   final String lineTotal;
   final String summary;
@@ -80,6 +81,7 @@ class InvoiceStrings {
     required this.debt,
     required this.item,
     required this.quantity,
+    required this.cartonsLess,
     required this.unitPrice,
     required this.lineTotal,
     required this.summary,
@@ -132,6 +134,7 @@ class InvoiceStrings {
     debt: 'الدين',
     item: 'الصنف',
     quantity: 'الكمية',
+    cartonsLess: 'خصم الكراتين',
     unitPrice: 'سعر الفرد',
     lineTotal: 'الإجمالي',
     summary: 'الإجماليات / الملخص',
@@ -176,6 +179,7 @@ class InvoiceStrings {
     debt: 'Dette',
     item: 'Article',
     quantity: 'Quantité',
+    cartonsLess: 'Moins cartons',
     unitPrice: 'Prix unitaire',
     lineTotal: 'Total',
     summary: 'Totaux / Récapitulatif',
@@ -220,6 +224,7 @@ class InvoiceStrings {
     debt: 'Debt',
     item: 'Item',
     quantity: 'Quantity',
+    cartonsLess: 'Less cartons',
     unitPrice: 'Unit price',
     lineTotal: 'Total',
     summary: 'Totals / Summary',

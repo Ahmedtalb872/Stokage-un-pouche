@@ -559,6 +559,30 @@ pw.Widget _linesCard(
     ),
   );
 
+  /// الكمية الصافية، وتحتها خصم الكراتين إن وُجد.
+  pw.Widget qtyCell(InvoiceLine l, String unit) {
+    final q = value('${fmt.number(l.netQty)} $unit');
+    if (!l.hasTare) return q;
+    final (f, wUnit) = cartonWeightUnit(unit);
+    final note =
+        '${t.cartonsLess}: ${fmt.number(l.cartons)} × '
+        '${fmt.number(l.cartonWeight * f)} $wUnit';
+    return pw.Column(
+      children: [
+        q,
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 8, left: 4, right: 4),
+          child: pw.Text(
+            note,
+            textAlign: pw.TextAlign.center,
+            textDirection: _dir(note),
+            style: const pw.TextStyle(fontSize: 8, color: _muted),
+          ),
+        ),
+      ],
+    );
+  }
+
   pw.Widget description(Product? p, InvoiceLine l) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 9),
     child: pw.Row(
@@ -593,7 +617,7 @@ pw.Widget _linesCard(
               pw.Row(
                 children: [
                   pw.Text(
-                    '${fmt.number(l.qty)} ${p?.unit ?? ''}',
+                    '${fmt.number(l.netQty)} ${p?.unit ?? ''}',
                     textDirection: _dir(p?.unit ?? ''),
                     style: const pw.TextStyle(fontSize: 9, color: _muted),
                   ),
@@ -649,9 +673,7 @@ pw.Widget _linesCard(
               ),
               children: inOrder([
                 description(productOf(l.productId), l),
-                value(
-                  '${fmt.number(l.qty)} ${productOf(l.productId)?.unit ?? ''}',
-                ),
+                qtyCell(l, productOf(l.productId)?.unit ?? ''),
                 value(t.money(l.unitPrice)),
                 value(t.money(l.total), bold: true),
                 value('${i + 1}', bold: true),

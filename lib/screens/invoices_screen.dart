@@ -687,16 +687,42 @@ class _LineDraft {
   String productId;
   final TextEditingController qty;
   final TextEditingController price;
-  _LineDraft(this.productId, {String qty = '', String price = ''})
-    : qty = TextEditingController(text: qty),
-      price = TextEditingController(text: price);
 
-  double get total =>
-      (fmt.parseNumber(qty.text) ?? 0) * (fmt.parseNumber(price.text) ?? 0);
+  /// خصم الكراتين: العدد، ووزن الكرطون بالوحدة المعروضة (كغ للطن).
+  final TextEditingController cartons;
+  final TextEditingController cartonWeight;
+  bool showTare;
+  _LineDraft(
+    this.productId, {
+    String qty = '',
+    String price = '',
+    String cartons = '',
+    String cartonWeight = '',
+  }) : qty = TextEditingController(text: qty),
+       price = TextEditingController(text: price),
+       cartons = TextEditingController(text: cartons),
+       cartonWeight = TextEditingController(text: cartonWeight),
+       showTare = cartons.isNotEmpty;
+
+  /// السطر كما سيُحفظ؛ [unit] وحدة الصنف لتحويل وزن الكرطون.
+  InvoiceLine line(String unit) {
+    final (f, _) = cartonWeightUnit(unit);
+    return InvoiceLine(
+      productId: productId,
+      qty: fmt.parseNumber(qty.text) ?? 0,
+      unitPrice: fmt.parseNumber(price.text) ?? 0,
+      cartons: showTare ? fmt.parseNumber(cartons.text) ?? 0 : 0,
+      cartonWeight: showTare
+          ? (fmt.parseNumber(cartonWeight.text) ?? 0) / f
+          : 0,
+    );
+  }
 
   void dispose() {
     qty.dispose();
     price.dispose();
+    cartons.dispose();
+    cartonWeight.dispose();
   }
 }
 
@@ -751,11 +777,14 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     );
     if (e != null) {
       for (final l in e.lines) {
+        final (f, _) = cartonWeightUnit(_unitOf(l.productId));
         _lines.add(
           _LineDraft(
             l.productId,
             qty: fmt.number(l.qty),
             price: fmt.number(l.unitPrice),
+            cartons: l.hasTare ? fmt.number(l.cartons) : '',
+            cartonWeight: l.hasTare ? fmt.number(l.cartonWeight * f) : '',
           ),
         );
       }
@@ -774,6 +803,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     }
     super.dispose();
   }
+
+  String _unitOf(String productId) => s.productById(productId)?.unit ?? '';
 
   String _defaultPrice(String productId) {
     final p = s.productById(productId);
@@ -801,14 +832,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     partyName: _party.text.trim(),
     partyPhone: _phone.text.trim(),
     warehouseId: _warehouseId,
-    lines: [
-      for (final l in _lines)
-        InvoiceLine(
-          productId: l.productId,
-          qty: fmt.parseNumber(l.qty.text) ?? 0,
-          unitPrice: fmt.parseNumber(l.price.text) ?? 0,
-        ),
-    ],
+    lines: [for (final l in _lines) l.line(_unitOf(l.productId))],
     discount: fmt.parseNumber(_discount.text) ?? 0,
     notes: _notes.text.trim(),
     txId: widget.existing?.txId,
@@ -1144,10 +1168,16 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
           SizedBox(
             width: 120,
             child: Text(
-              fmt.money(l.total),
+              fmt.money(l.line(product?.unit ?? '').total),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
+          if (!l.showTare)
+            TextButton.icon(
+              onPressed: () => setState(() => l.showTare = true),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: const Text('خصم وزن الكراتين'),
+            ),
           IconButton(
             tooltip: 'حذف السطر',
             icon: Icon(
@@ -1159,6 +1189,81 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
               // التخلص من وحدات التحكم بعد إزالة حقولها من الشجرة.
               WidgetsBinding.instance.addPostFrameCallback((_) => l.dispose());
             },
+          ),
+          if (l.showTare) _tareBox(l, product?.unit ?? '', decimal),
+        ],
+      ),
+    );
+  }
+
+  /// خصم وزن الكراتين من الكمية: عدد الكراتين × وزن الكرطون، والسعر على الصافي.
+  Widget _tareBox(_LineDraft l, String unit, TextInputType decimal) {
+    final (_, wUnit) = cartonWeightUnit(unit);
+    final line = l.line(unit);
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5EFE4),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 120,
+            child: TextFormField(
+              controller: l.cartons,
+              decoration: const InputDecoration(
+                labelText: 'عدد الكراتين',
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              keyboardType: decimal,
+              validator: numberValidator(required: false),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          SizedBox(
+            width: 140,
+            child: TextFormField(
+              controller: l.cartonWeight,
+              decoration: InputDecoration(
+                labelText: 'وزن الكرطون',
+                suffixText: wUnit,
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              keyboardType: decimal,
+              validator: numberValidator(required: false),
+              onChanged: (_) => setState(() {}),
+            ),
+          ),
+          IconButton(
+            tooltip: 'إلغاء خصم الكراتين',
+            icon: Icon(Icons.close, color: cs.error),
+            onPressed: () => setState(() {
+              l.showTare = false;
+              l.cartons.clear();
+              l.cartonWeight.clear();
+            }),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              line.hasTare
+                  ? 'يُخصم ${fmt.number(line.tare)} $unit • الصافي '
+                        '${fmt.number(line.netQty)} $unit'
+                  : 'اكتب عدد الكراتين ووزن الكرطون ليُخصم من الكمية',
+              style: TextStyle(
+                color: line.hasTare ? AppColors.brand : cs.onSurfaceVariant,
+                fontWeight: line.hasTare ? FontWeight.bold : null,
+              ),
+            ),
           ),
         ],
       ),

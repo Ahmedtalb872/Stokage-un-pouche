@@ -75,6 +75,30 @@ void main() {
     expect(s.nextInvoiceNumber(InvoiceType.purchase), 'P-0001');
   });
 
+  test('carton weight is deducted from the billed quantity', () async {
+    // 20 كيلو قائم، 4 كراتين × نصف كيلو = 2 كيلو تُخصم، فالصافي 18.
+    await s.saveInvoice(
+      sale('t1', const [
+        InvoiceLine(
+          productId: 'a',
+          qty: 20,
+          unitPrice: 20,
+          cartons: 4,
+          cartonWeight: 0.5,
+        ),
+      ]),
+    );
+    final l = s.invoiceById('t1')!.lines.single;
+    expect(l.tare, 2);
+    expect(l.netQty, 18);
+    expect(l.cartons, 4);
+    expect(s.invoiceById('t1')!.total, 360);
+    // المخزون يخرج منه الوزن القائم.
+    expect(s.stockOf('a'), 30);
+    expect(s.totalIncome(), 360);
+    expect(cartonWeightUnit('طن'), (1000.0, 'كغ'));
+  });
+
   test('editing an invoice replaces its moves and transaction', () async {
     await s.saveInvoice(
       sale('i1', const [InvoiceLine(productId: 'a', qty: 40, unitPrice: 20)]),

@@ -31,15 +31,30 @@ class InvoiceLine {
   /// null يعني مخزن الفاتورة المفتوحة الأساسي.
   final String? warehouseId;
 
+  /// خصم وزن الكراتين (التمر يُباع عادةً بالوزن الصافي): عدد الكراتين
+  /// ووزن الكرطون الواحد بوحدة الصنف. الكمية [qty] هي الوزن القائم الذي
+  /// يخرج من المخزون، والسعر يُحسب على الصافي [netQty].
+  final double cartons;
+  final double cartonWeight;
+
   const InvoiceLine({
     required this.productId,
     required this.qty,
     required this.unitPrice,
     this.unitCost,
     this.warehouseId,
+    this.cartons = 0,
+    this.cartonWeight = 0,
   });
 
-  double get total => qty * unitPrice;
+  /// وزن الكراتين المخصوم.
+  double get tare => cartons * cartonWeight;
+  bool get hasTare => tare > 0;
+
+  /// الكمية التي يُدفع ثمنها بعد خصم الكراتين.
+  double get netQty => (qty - tare) < 0 ? 0 : qty - tare;
+
+  double get total => netQty * unitPrice;
 
   Map<String, dynamic> toJson() => {
     'productId': productId,
@@ -47,6 +62,8 @@ class InvoiceLine {
     'unitPrice': unitPrice,
     if (unitCost != null) 'unitCost': unitCost,
     if (warehouseId != null) 'warehouseId': warehouseId,
+    if (cartons > 0) 'cartons': cartons,
+    if (cartonWeight > 0) 'cartonWeight': cartonWeight,
   };
 
   factory InvoiceLine.fromJson(Map<String, dynamic> j) => InvoiceLine(
@@ -55,8 +72,15 @@ class InvoiceLine {
     unitPrice: (j['unitPrice'] as num).toDouble(),
     unitCost: (j['unitCost'] as num?)?.toDouble(),
     warehouseId: j['warehouseId'] as String?,
+    cartons: (j['cartons'] as num?)?.toDouble() ?? 0,
+    cartonWeight: (j['cartonWeight'] as num?)?.toDouble() ?? 0,
   );
 }
+
+/// وزن الكرطون يُكتب بالكيلو إذا كانت وحدة الصنف طناً، وإلا بوحدة الصنف.
+/// يعيد المعامل الذي يُقسم عليه الرقم المكتوب، واسم الوحدة المعروضة.
+(double, String) cartonWeightUnit(String unit) =>
+    unit.trim() == 'طن' ? (1000.0, 'كغ') : (1.0, unit);
 
 /// دفعة تسليم: ما أخذه الزبون من بضاعة فاتورة البيع في يوم معيّن.
 class Delivery {
