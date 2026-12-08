@@ -159,7 +159,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // تختبر خانة العارية المخفية؛ تعود مع تفعيل showLoansTab.
   if (showLoansTab) {
     testWidgets('a loan is given and returned from the loans tab', (
       tester,
@@ -208,81 +207,77 @@ void main() {
       expect(state.stockOf('p', warehouseId: 'w'), 50);
       expect(tester.takeException(), isNull);
     });
-
-    // تختبر خانة العارية المخفية؛ تعود مع تفعيل showLoansTab.
-    if (showLoansTab) {
-      testWidgets('a borrowed loan with two items is recorded', (tester) async {
-        tester.view.physicalSize = const Size(400, 900);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-
-        final state = AppState(MemoryStorage());
-        await state.load();
-        await state.saveWarehouse(const Warehouse(id: 'w', name: 'مخزن 1'));
-        await state.saveProduct(const Product(id: 'a', name: 'أ'));
-        await state.saveProduct(const Product(id: 'b', name: 'ب'));
-        await tester.pumpWidget(AlfakhamaApp(state: state));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.menu));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('المخزون').last);
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('العارية'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('العارية'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.text('عارية جديدة'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('علينا: نأخذ بضاعة'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'من أعطانا العارية'),
-          'أحمد',
-        );
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'الكمية'),
-          '5',
-        );
-        await tester.tap(find.text('إضافة صنف'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('أ').last);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('ب').last);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.widgetWithText(TextFormField, 'الكمية').last,
-          '7',
-        );
-        await tester.tap(find.text('حفظ'));
-        await tester.pumpAndSettle();
-
-        expect(state.stockOf('a', warehouseId: 'w'), 5);
-        expect(state.stockOf('b', warehouseId: 'w'), 7);
-        expect(state.outstandingLoans(ours: false), hasLength(2));
-        expect(tester.takeException(), isNull);
-      });
-
-      testWidgets('a stock worker sees only the inventory', (tester) async {
-        tester.view.physicalSize = const Size(400, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        cloudLogin = const CloudLogin('w', 'p', CloudLogin.stockRole);
-        addTearDown(() => cloudLogin = null);
-
-        final state = AppState(MemoryStorage());
-        await state.load();
-        await state.seedDemoData();
-        await tester.pumpWidget(AlfakhamaApp(state: state));
-        await tester.pumpAndSettle();
-
-        expect(find.text('الحركات'), findsOneWidget);
-        expect(find.byIcon(Icons.menu), findsNothing);
-        expect(find.text('الفواتير'), findsNothing);
-        expect(find.text('تغيير الاسم'), findsNothing);
-      });
-    }
   }
+
+  if (showLoansTab) {
+    testWidgets('a borrowed loan with two items is recorded', (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final state = AppState(MemoryStorage());
+      await state.load();
+      await state.saveWarehouse(const Warehouse(id: 'w', name: 'مخزن 1'));
+      await state.saveProduct(const Product(id: 'a', name: 'أ'));
+      await state.saveProduct(const Product(id: 'b', name: 'ب'));
+      await tester.pumpWidget(AlfakhamaApp(state: state));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('المخزون').last);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('العارية'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('العارية'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('عارية جديدة'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('علينا: نأخذ بضاعة'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'من أعطانا العارية'),
+        'أحمد',
+      );
+      await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '5');
+      await tester.tap(find.text('إضافة صنف'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('أ').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ب').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'الكمية').last,
+        '7',
+      );
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+
+      expect(state.stockOf('a', warehouseId: 'w'), 5);
+      expect(state.stockOf('b', warehouseId: 'w'), 7);
+      expect(state.outstandingLoans(ours: false), hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a stock worker sees only the inventory', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    cloudLogin = const CloudLogin('w', 'p', CloudLogin.stockRole);
+    addTearDown(() => cloudLogin = null);
+
+    final state = AppState(MemoryStorage());
+    await state.load();
+    await state.seedDemoData();
+    await tester.pumpWidget(AlfakhamaApp(state: state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('الحركات'), findsOneWidget);
+    expect(find.byIcon(Icons.menu), findsNothing);
+    expect(find.text('الفواتير'), findsNothing);
+    expect(find.text('تغيير الاسم'), findsNothing);
+  });
 
   testWidgets('top bar shows the user and finds invoices by party', (
     tester,
