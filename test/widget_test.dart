@@ -31,6 +31,7 @@ void main() {
       expect(find.text('الرئيسية'), findsWidgets);
 
       for (final label in [
+        'الموردون',
         'الشركاء',
         'العمال',
         'المخزون',

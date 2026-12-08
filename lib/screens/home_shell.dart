@@ -15,6 +15,7 @@ import 'invoices_screen.dart';
 import 'partners_screen.dart';
 import 'profits_screen.dart';
 import 'sales_log_screen.dart';
+import 'suppliers_screen.dart';
 import 'settings_screen.dart';
 import 'transactions_screen.dart';
 import 'workers_screen.dart';
@@ -30,6 +31,7 @@ class _Dest {
 const _dests = [
   _Dest('الرئيسية', Icons.home_outlined, DashboardScreen()),
   _Dest('سجل المبيعات', Icons.point_of_sale_outlined, SalesLogScreen()),
+  _Dest('الموردون', Icons.local_shipping_outlined, SuppliersScreen()),
   _Dest('الشركاء', Icons.handshake_outlined, PartnersScreen()),
   _Dest('العمال', Icons.badge_outlined, WorkersScreen()),
   _Dest('المخزون', Icons.inventory_2_outlined, InventoryScreen()),

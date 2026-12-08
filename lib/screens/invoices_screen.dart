@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/inventory.dart';
 import '../models/invoice.dart';
 import '../models/models.dart';
+import '../models/supplier.dart';
 import '../pdf/invoice_pdf.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
@@ -414,6 +415,7 @@ Future<void> openInvoiceEditor(
   InvoiceType type, {
   Invoice? existing,
   String? warehouseId,
+  Supplier? supplier,
 }) async {
   final s = context.read<AppState>();
   if (s.products.isEmpty || s.warehouses.isEmpty) {
@@ -432,6 +434,7 @@ Future<void> openInvoiceEditor(
           type: type,
           existing: existing,
           warehouseId: warehouseId,
+          supplier: supplier,
         ),
       ),
     ),
@@ -676,11 +679,15 @@ class InvoiceEditorPage extends StatefulWidget {
 
   /// المخزن المختار مسبقاً لفاتورة جديدة (مثل الشراء لمخزن معيّن).
   final String? warehouseId;
+
+  /// المورد المختار مسبقاً لفاتورة شراء جديدة.
+  final Supplier? supplier;
   const InvoiceEditorPage({
     super.key,
     required this.type,
     this.existing,
     this.warehouseId,
+    this.supplier,
   });
 
   @override
@@ -737,6 +744,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   late String _warehouseId;
   late DateTime _date;
   late final TextEditingController _party;
+  final _partyFocus = FocusNode();
   late final TextEditingController _phone;
   late final TextEditingController _discount;
   late final TextEditingController _notes;
@@ -765,8 +773,10 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
             ? widget.warehouseId!
             : s.warehouses.first.id);
     _date = e?.date ?? DateTime.now();
-    _party = TextEditingController(text: e?.partyName);
-    _phone = TextEditingController(text: e?.partyPhone);
+    _party = TextEditingController(text: e?.partyName ?? widget.supplier?.name);
+    _phone = TextEditingController(
+      text: e?.partyPhone ?? widget.supplier?.phone,
+    );
     _discount = TextEditingController(
       text: e == null || e.discount == 0 ? '' : fmt.number(e.discount),
     );
@@ -802,6 +812,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     for (final c in [_party, _phone, _discount, _notes, _paidNow]) {
       c.dispose();
     }
+    _partyFocus.dispose();
     for (final l in _lines) {
       l.dispose();
     }
@@ -886,16 +897,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
         spacing: 12,
         runSpacing: 12,
         children: [
-          _field(
-            TextFormField(
-              controller: _party,
-              decoration: InputDecoration(labelText: widget.type.partyLabel),
-              // الدين يُسجَّل باسم العميل أو المورد.
-              validator: (v) => _onDebt && (v ?? '').trim().isEmpty
-                  ? 'اكتب الاسم لتسجيل الدين'
-                  : null,
-            ),
-          ),
+          _field(_partyField()),
           _field(
             TextFormField(
               controller: _phone,
@@ -1109,6 +1111,62 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   }
 
   Widget _field(Widget child) => SizedBox(width: 260, child: child);
+
+  /// اسم العميل أو المورد. في الشراء تُقترح أسماء الموردين المسجلين،
+  /// واختيار مورد يملأ هاتفه.
+  Widget _partyField() {
+    final names = _isSale
+        ? const <String>[]
+        : [for (final x in s.suppliers) x.name];
+    return RawAutocomplete<String>(
+      textEditingController: _party,
+      focusNode: _partyFocus,
+      optionsBuilder: (v) {
+        final q = v.text.trim();
+        return names.where((n) => n != q && (q.isEmpty || n.contains(q)));
+      },
+      onSelected: (name) {
+        final sup = s.supplierNamed(name);
+        if (sup != null && sup.phone.isNotEmpty) _phone.text = sup.phone;
+      },
+      fieldViewBuilder: (context, controller, focus, submit) => TextFormField(
+        controller: controller,
+        focusNode: focus,
+        decoration: InputDecoration(
+          labelText: widget.type.partyLabel,
+          suffixIcon: names.isEmpty
+              ? null
+              : const Icon(Icons.local_shipping_outlined),
+        ),
+        // الدين يُسجَّل باسم العميل أو المورد.
+        validator: (v) => _onDebt && (v ?? '').trim().isEmpty
+            ? 'اكتب الاسم لتسجيل الدين'
+            : null,
+      ),
+      optionsViewBuilder: (context, onSelected, options) => Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Material(
+          elevation: 4,
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240, maxWidth: 260),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: [
+                for (final o in options)
+                  ListTile(
+                    leading: const Icon(Icons.local_shipping_outlined),
+                    title: Text(o),
+                    onTap: () => onSelected(o),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _lineRow(int i, _LineDraft l, TextInputType decimal) {
     final product = s.productById(l.productId);

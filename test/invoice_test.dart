@@ -3,6 +3,7 @@ import 'package:alfakhama/data/storage.dart';
 import 'package:alfakhama/models/inventory.dart';
 import 'package:alfakhama/models/debt.dart';
 import 'package:alfakhama/models/invoice.dart';
+import 'package:alfakhama/models/supplier.dart';
 import 'package:alfakhama/pdf/invoice_pdf.dart';
 import 'package:alfakhama/state/app_state.dart';
 
@@ -73,6 +74,45 @@ void main() {
     expect(s.isLinkedTransaction(inv.txId!), isTrue);
     expect(s.nextInvoiceNumber(InvoiceType.sale), 'S-0002');
     expect(s.nextInvoiceNumber(InvoiceType.purchase), 'P-0001');
+  });
+
+  test('a purchase registers its supplier and tracks what we owe', () async {
+    final buy = Invoice(
+      id: 'p1',
+      type: InvoiceType.purchase,
+      number: s.nextInvoiceNumber(InvoiceType.purchase),
+      date: d,
+      partyName: ' Ali  Dates ',
+      partyPhone: '222',
+      warehouseId: 'w',
+      lines: const [InvoiceLine(productId: 'a', qty: 10, unitPrice: 10)],
+      debt: 40,
+    );
+    await s.saveInvoice(buy);
+    expect(s.suppliers.single.name, 'Ali  Dates');
+    expect(s.suppliers.single.phone, '222');
+    final sup = s.suppliers.single;
+    expect(s.purchasesFrom(sup).length, 1);
+    expect(s.purchasedFrom(sup), 100);
+    expect(s.owedTo(sup), 40);
+    // الاسم نفسه بمسافات مختلفة لا يُضاف مرة أخرى.
+    await s.saveInvoice(
+      Invoice.fromJson({
+        ...buy.toJson(),
+        'id': 'p2',
+        'number': s.nextInvoiceNumber(InvoiceType.purchase),
+        'partyName': 'ali dates',
+        'debt': 0,
+      }),
+    );
+    expect(s.suppliers.length, 1);
+    expect(s.purchasedFrom(sup), 200);
+    await expectLater(
+      s.saveSupplier(const Supplier(id: 'x', name: 'ALI DATES')),
+      throwsStateError,
+    );
+    await s.deleteSupplier(sup.id);
+    expect(s.suppliers, isEmpty);
   });
 
   test('carton weight is deducted from the billed quantity', () async {

@@ -16,12 +16,13 @@ class ShellNav extends InheritedWidget {
 abstract final class ShellPage {
   static const home = 0;
   static const sales = 1;
-  static const partners = 2;
-  static const workers = 3;
-  static const inventory = 4;
-  static const invoices = 5;
-  static const debts = 6;
-  static const transactions = 7;
-  static const profits = 8;
-  static const settings = 9;
+  static const suppliers = 2;
+  static const partners = 3;
+  static const workers = 4;
+  static const inventory = 5;
+  static const invoices = 6;
+  static const debts = 7;
+  static const transactions = 8;
+  static const profits = 9;
+  static const settings = 10;
 }

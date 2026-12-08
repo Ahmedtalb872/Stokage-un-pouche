@@ -6,6 +6,7 @@ import '../models/open_order.dart';
 import '../models/plot.dart';
 import '../models/sale_entry.dart';
 import '../models/shipment.dart';
+import '../models/supplier.dart';
 import '../models/inventory.dart';
 import '../models/invoice.dart';
 import '../models/models.dart';
@@ -142,6 +143,7 @@ class AppState extends ChangeNotifier {
   static const _kOrders = 'open_orders';
   static const _kPlots = 'plots';
   static const _kSales = 'sales_log';
+  static const _kSuppliers = 'suppliers';
 
   /// كل مفاتيح التخزين، لمزامنتها مع قاعدة البيانات.
   static const storageKeys = [
@@ -157,6 +159,8 @@ class AppState extends ChangeNotifier {
     _kPlots,
     _kShipments,
     _kOrders,
+    _kSales,
+    _kSuppliers,
   ];
 
   final Storage _storage;
@@ -171,6 +175,7 @@ class AppState extends ChangeNotifier {
   List<Invoice> _invoices = [];
   List<Debt> _debts = [];
   List<SaleEntry> _sales = [];
+  List<Supplier> _suppliers = [];
   List<Shipment> _shipments = [];
   List<OpenOrder> _orders = [];
   List<Plot> _plots = [];
@@ -242,6 +247,7 @@ class AppState extends ChangeNotifier {
     _orders = await _read(_kOrders, OpenOrder.fromJson);
     _plots = await _read(_kPlots, Plot.fromJson);
     _sales = await _read(_kSales, SaleEntry.fromJson);
+    _suppliers = await _read(_kSuppliers, Supplier.fromJson);
     final company = await _storage.readList(_kCompany);
     if (company.isNotEmpty) _company = CompanyInfo.fromJson(company.first);
     loaded = true;
@@ -323,6 +329,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveAll() => Future.wait([
     _saveSales(),
+    _saveSuppliers(),
     _savePlots(),
     _saveInvoices(),
     _saveDebts(),
@@ -366,6 +373,58 @@ class AppState extends ChangeNotifier {
   /// آخر كود وسعر استُعملا لصنف، لتعبئتهما تلقائياً.
   SaleEntry? lastSaleOf(String item) =>
       sales.where((x) => x.item == item.trim()).firstOrNull;
+
+  // ---------- الموردون ----------
+
+  Future<void> _saveSuppliers() => _storage.writeList(
+    _kSuppliers,
+    _suppliers.map((e) => e.toJson()).toList(),
+  );
+
+  /// الموردون مرتبون بالاسم.
+  List<Supplier> get suppliers =>
+      [..._suppliers]..sort((a, b) => a.name.compareTo(b.name));
+
+  Supplier? supplierNamed(String name) =>
+      _suppliers.where((x) => x.isNamed(name)).firstOrNull;
+
+  Future<void> saveSupplier(Supplier e) async {
+    final name = e.name.trim();
+    if (name.isEmpty) throw StateError('اكتب اسم المورد');
+    final same = supplierNamed(name);
+    if (same != null && same.id != e.id) {
+      throw StateError('المورد «$name» مسجل من قبل');
+    }
+    _upsert(_suppliers, e, (x) => x.id);
+    notifyListeners();
+    await _saveSuppliers();
+  }
+
+  Future<void> deleteSupplier(String id) async {
+    _suppliers.removeWhere((x) => x.id == id);
+    notifyListeners();
+    await _saveSuppliers();
+  }
+
+  /// فواتير الشراء من هذا المورد، الأحدث أولاً.
+  List<Invoice> purchasesFrom(Supplier sup) =>
+      _invoices
+          .where(
+            (i) => i.type == InvoiceType.purchase && sup.isNamed(i.partyName),
+          )
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+
+  /// مجموع المشتريات من المورد.
+  double purchasedFrom(Supplier sup) =>
+      purchasesFrom(sup).fold(0, (s, i) => s + i.total);
+
+  /// الباقي علينا للمورد: ديون «علينا» باسمه لم تُسدَّد.
+  double owedTo(Supplier sup) => _debts
+      .where(
+        (d) => d.direction == DebtDirection.weOwe && sup.isNamed(d.personName),
+      )
+      .fold(0, (s, d) => s + d.remaining);
 
   static void _upsert<T>(List<T> list, T item, String Function(T) id) {
     final i = list.indexWhere((e) => id(e) == id(item));
@@ -1589,8 +1648,29 @@ class AppState extends ChangeNotifier {
       _debts.remove(linked);
     }
 
+    // مورد جديد في فاتورة شراء يُضاف تلقائياً إلى قائمة الموردين.
+    final newSupplier =
+        inv.type == InvoiceType.purchase &&
+        inv.partyName.trim().isNotEmpty &&
+        supplierNamed(inv.partyName) == null;
+    if (newSupplier) {
+      _suppliers.add(
+        Supplier(
+          id: newId(),
+          name: inv.partyName.trim(),
+          phone: inv.partyPhone.trim(),
+        ),
+      );
+    }
+
     notifyListeners();
-    await Future.wait([_saveInvoices(), _saveMoves(), _saveTx(), _saveDebts()]);
+    await Future.wait([
+      _saveInvoices(),
+      _saveMoves(),
+      _saveTx(),
+      _saveDebts(),
+      if (newSupplier) _saveSuppliers(),
+    ]);
   }
 
   // ---------- الفواتير المفتوحة ----------
@@ -2942,6 +3022,7 @@ class AppState extends ChangeNotifier {
     _orders.clear();
     _plots.clear();
     _sales.clear();
+    _suppliers.clear();
     notifyListeners();
     await _saveAll();
   }

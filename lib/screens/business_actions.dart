@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/invoice.dart';
+import '../models/supplier.dart';
 import '../state/app_state.dart';
 import 'invoices_screen.dart';
 
 /// يفتح فاتورة بيع جديدة، أو فاتورة شراء بعد اختيار المخزن الذي يُشترى له.
-Future<void> startDeal(BuildContext context, {required bool sale}) async {
+///
+/// [supplier] يملأ اسم المورد وهاتفه في فاتورة الشراء مسبقاً.
+Future<void> startDeal(
+  BuildContext context, {
+  required bool sale,
+  Supplier? supplier,
+}) async {
   if (sale) return openInvoiceEditor(context, InvoiceType.sale);
   final s = context.read<AppState>();
   String? warehouseId;
@@ -39,5 +46,6 @@ Future<void> startDeal(BuildContext context, {required bool sale}) async {
     context,
     InvoiceType.purchase,
     warehouseId: warehouseId,
+    supplier: supplier,
   );
 }
