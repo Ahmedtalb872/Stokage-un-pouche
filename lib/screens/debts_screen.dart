@@ -111,6 +111,12 @@ class _DebtsScreenState extends State<DebtsScreen> {
           ],
           extraActions: (d) => [
             TableAction(
+              tooltip: 'كشف الدين والدفعات',
+              icon: Icons.account_balance_outlined,
+              color: const Color(0xFF274C86),
+              onTap: () => showDebtStatement(context, d.id),
+            ),
+            TableAction(
               tooltip: 'تسجيل تسديد',
               icon: Icons.payments_outlined,
               color: AppColors.income.last,
@@ -323,4 +329,135 @@ Future<void> showDebtPaymentForm(BuildContext context, Debt debt) {
       ),
     ),
   );
+}
+
+/// كشف الدين: الأصل، ما سُدّد، والباقي، ثم كل دفعة مع الباقي بعدها.
+Future<void> showDebtStatement(BuildContext context, String debtId) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => ChangeNotifierProvider.value(
+      value: context.read<AppState>(),
+      child: _DebtStatement(debtId: debtId),
+    ),
+  );
+}
+
+class _DebtStatement extends StatelessWidget {
+  final String debtId;
+  const _DebtStatement({required this.debtId});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final d = s.debtById(debtId);
+    if (d == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('هذا الدين لم يعد موجوداً'),
+      );
+    }
+    final theyOwe = d.direction == DebtDirection.theyOwe;
+    // الباقي بعد كل دفعة، من الأصل إلى الأحدث.
+    final rows = <(DebtPayment, double)>[];
+    var left = d.amount;
+    for (final p in d.payments) {
+      left -= p.amount;
+      rows.add((p, left < 0 ? 0 : left));
+    }
+    final history = rows.reversed.toList();
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '${d.personName} • ${d.direction.label}',
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          if (d.phone.isNotEmpty)
+            Text(d.phone, textDirection: TextDirection.ltr),
+          const SizedBox(height: 14),
+          StatGrid(
+            children: [
+              StatCard(
+                label: 'الأصل',
+                value: fmt.money(d.amount),
+                icon: Icons.receipt_long_outlined,
+                colors: AppColors.capital,
+              ),
+              StatCard(
+                label: 'المسدَّد',
+                value: fmt.money(d.paid),
+                icon: Icons.payments_outlined,
+                colors: AppColors.cash,
+              ),
+              StatCard(
+                label: theyOwe ? 'الباقي عليه' : 'الباقي علينا',
+                value: fmt.money(d.remaining),
+                icon: Icons.account_balance_wallet_outlined,
+                colors: d.isSettled ? AppColors.ok : AppColors.expense,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            leading: const Icon(Icons.flag_outlined),
+            title: Text('الدين بتاريخ ${fmt.date(d.date)}'),
+            subtitle: Text('الأصل ${fmt.money(d.amount)}'),
+          ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'الدفعات والباقي بعد كل دفعة',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: d.isSettled
+                    ? null
+                    : () => showDebtPaymentForm(context, d),
+                icon: const Icon(Icons.add),
+                label: const Text('تسجيل دفعة'),
+              ),
+            ],
+          ),
+          if (history.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('لم تُسجَّل دفعات بعد'),
+            )
+          else
+            for (final (p, after) in history)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  '${fmt.money(p.amount)}'
+                  '${p.note.isEmpty ? '' : '  •  ${p.note}'}',
+                ),
+                subtitle: Text(fmt.date(p.date)),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('الباقي', style: TextStyle(fontSize: 11)),
+                    Text(
+                      fmt.money(after),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
 }
