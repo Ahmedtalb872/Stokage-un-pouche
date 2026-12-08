@@ -42,17 +42,20 @@ class _DebtsScreenState extends State<DebtsScreen> {
         ),
         StatGrid(
           children: [
+            // الضغط على البطاقة يعرض في الجدول ما يخصها فقط.
             StatCard(
               label: 'لنا عند الآخرين',
               value: fmt.money(s.debtsRemaining(DebtDirection.theyOwe)),
               icon: Icons.call_received,
               colors: AppColors.income,
+              onTap: () => setState(() => _direction = DebtDirection.theyOwe),
             ),
             StatCard(
               label: 'علينا للآخرين',
               value: fmt.money(s.debtsRemaining(DebtDirection.weOwe)),
               icon: Icons.call_made,
               colors: AppColors.expense,
+              onTap: () => setState(() => _direction = DebtDirection.weOwe),
             ),
             StatCard(
               label: 'ديون متأخرة',
