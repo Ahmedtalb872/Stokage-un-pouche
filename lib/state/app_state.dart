@@ -1537,8 +1537,9 @@ class AppState extends ChangeNotifier {
             );
         if (e.value > available + 1e-9) {
           throw StateError(
-            'الكمية المتاحة من "${productById(e.key)?.name}" '
-            'هي ${fmt.number(available)} فقط',
+            'لا توجد كمية كافية من "${productById(e.key)?.name}": '
+            'المتاح ${fmt.number(available)} فقط. سجّل فاتورة شراء أو أضف '
+            'الكمية من صفحة المخزون أولاً',
           );
         }
       }

@@ -940,7 +940,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: AppColors.gradient(
-              _isSale ? AppColors.income : AppColors.expense,
+              _isSale ? AppColors.sidebar : AppColors.expense,
             ),
           ),
         ),
