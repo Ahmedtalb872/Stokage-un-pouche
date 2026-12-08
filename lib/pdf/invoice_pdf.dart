@@ -593,19 +593,6 @@ pw.Widget _linesCard(
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Row(
-                children: [
-                  if (p != null && p.code.isNotEmpty) ...[
-                    _badge(p.code, _toneBlue),
-                    pw.SizedBox(width: 6),
-                  ],
-                  _badge(
-                    t.kind(inv.type),
-                    inv.type == InvoiceType.sale ? _toneGreen : _toneAmber,
-                  ),
-                ],
-              ),
-              pw.SizedBox(height: 5),
               pw.Text(
                 p?.name ?? '-',
                 textDirection: _dir(p?.name ?? ''),
