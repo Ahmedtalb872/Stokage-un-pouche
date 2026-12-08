@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// طبقة تخزين بسيطة: كل مجموعة تُحفظ كقائمة JSON تحت مفتاح.
@@ -13,8 +14,19 @@ class PrefsStorage implements Storage {
   final SharedPreferences _prefs;
   PrefsStorage(this._prefs);
 
-  static Future<PrefsStorage> create() async =>
-      PrefsStorage(await SharedPreferences.getInstance());
+  /// مفتاح يُكتب بعد مسح البيانات التجريبية القديمة مرة واحدة على الويب.
+  static const _cleanKey = 'alfakhama_clean_v1';
+
+  static Future<PrefsStorage> create() async {
+    final prefs = await SharedPreferences.getInstance();
+    // نسخ المعاينة السابقة على الويب حفظت بيانات تجريبية في المتصفح؛
+    // تُمسح مرة واحدة ليبدأ التطبيق فارغاً.
+    if (kIsWeb && !prefs.containsKey(_cleanKey)) {
+      await prefs.clear();
+      await prefs.setBool(_cleanKey, true);
+    }
+    return PrefsStorage(prefs);
+  }
 
   @override
   Future<List<Map<String, dynamic>>> readList(String key) async {
