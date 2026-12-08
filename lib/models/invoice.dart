@@ -274,7 +274,10 @@ class CompanyInfo {
   final bool productsSet;
 
   /// حسابات الدفع الافتراضية: فارغة، تُضاف من الإعدادات.
-  static const List<PaymentAccount> defaultPaymentAccounts = [];
+  static const List<PaymentAccount> defaultPaymentAccounts = [
+    PaymentAccount('حساب 1', '32171517'),
+    PaymentAccount('حساب 2', '42171517'),
+  ];
 
   static const defaultName = 'الفخامة للتجارة العامة';
   static const defaultAddress = 'انواكشوط - تفرغ زينة';

@@ -329,9 +329,9 @@ void main() {
   });
 
   test('payment accounts default, persist and can be changed', () async {
-    // البيانات المحفوظة قبل إضافة الحسابات لا تأخذ حسابات افتراضية.
+    // البيانات المحفوظة قبل إضافة الحسابات تأخذ الحسابات الافتراضية.
     final old = CompanyInfo.fromJson({'name': 'Z'});
-    expect(old.paymentAccounts, isEmpty);
+    expect(old.paymentAccounts.map((a) => a.number), ['32171517', '42171517']);
 
     final storage = MemoryStorage();
     final a = AppState(storage);
