@@ -18,7 +18,7 @@ import 'workers_screen.dart';
 /// إدارة المخازن: الأرصدة، الحركات، الأصناف، والمخازن.
 /// خانة «العارية» مخفية من الشاشة بطلب المالك؛ بياناتها محفوظة ولم تُحذف،
 /// وتعود بتغيير هذا المتغير إلى true.
-const _showLoansTab = false;
+const showLoansTab = false;
 
 class InventoryScreen extends StatelessWidget {
   const InventoryScreen({super.key});
@@ -26,7 +26,7 @@ class InventoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: _showLoansTab ? 5 : 4,
+      length: showLoansTab ? 5 : 4,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -53,7 +53,7 @@ class InventoryScreen extends StatelessWidget {
               Tab(icon: Icon(Icons.swap_vert), text: 'الحركات'),
               Tab(icon: Icon(Icons.category_outlined), text: 'الأصناف'),
               Tab(icon: Icon(Icons.warehouse_outlined), text: 'المخازن'),
-              if (_showLoansTab)
+              if (showLoansTab)
                 Tab(
                   icon: Icon(Icons.assignment_return_outlined),
                   text: 'العارية',
@@ -67,7 +67,7 @@ class InventoryScreen extends StatelessWidget {
                 _MovesTab(),
                 _ProductsTab(),
                 _WarehousesTab(),
-                if (_showLoansTab) _LoansTab(),
+                if (showLoansTab) _LoansTab(),
               ],
             ),
           ),
