@@ -287,7 +287,6 @@ void main() {
     await tester.pumpWidget(MedabaApp(state: state));
     await tester.pumpAndSettle();
 
-
     final invoice = state.invoices.first;
     await tester.enterText(find.byType(TextField).first, invoice.partyName);
     await tester.testTextInput.receiveAction(TextInputAction.search);
