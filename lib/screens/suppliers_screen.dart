@@ -90,6 +90,12 @@ class SuppliersScreen extends StatelessWidget {
           },
           extraActions: (x) => [
             TableAction(
+              tooltip: 'أسعار المورد ودفعاته المقدمة',
+              icon: Icons.account_balance_outlined,
+              color: const Color(0xFF274C86),
+              onTap: () => showSupplierDetails(context, x.id),
+            ),
+            TableAction(
               tooltip: 'فاتورة شراء من هذا المورد',
               icon: Icons.add_shopping_cart,
               color: AppColors.good,
@@ -161,6 +167,267 @@ Future<void> showSupplierForm(BuildContext context, {Supplier? existing}) {
         address: address.text.trim(),
         goods: goods.text.trim(),
         notes: notes.text.trim(),
+      ),
+    ),
+  );
+}
+
+/// تفاصيل المورد: أسعاره الأصلية، ودفعاته المقدمة ورصيدها.
+Future<void> showSupplierDetails(BuildContext context, String supplierId) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => ChangeNotifierProvider.value(
+      value: context.read<AppState>(),
+      child: _SupplierDetails(supplierId: supplierId),
+    ),
+  );
+}
+
+class _SupplierDetails extends StatelessWidget {
+  final String supplierId;
+  const _SupplierDetails({required this.supplierId});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final sup = s.supplierById(supplierId);
+    if (sup == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('هذا المورد لم يعد موجوداً'),
+      );
+    }
+    final balance = s.supplierAdvanceBalance(sup);
+    final advances = [...sup.advances]
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final prices = <(Product, double)>[
+      for (final e in sup.prices.entries)
+        if (s.productById(e.key) != null) (s.productById(e.key)!, e.value),
+    ]..sort((a, b) => a.$1.name.compareTo(b.$1.name));
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            sup.name,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 16),
+          StatGrid(
+            children: [
+              StatCard(
+                label: 'المدفوع له مقدماً',
+                value: fmt.money(sup.advancesTotal),
+                icon: Icons.payments_outlined,
+                colors: AppColors.cash,
+              ),
+              StatCard(
+                label: 'رصيد المقدمة المتاح عنده',
+                value: fmt.money(balance),
+                icon: Icons.savings_outlined,
+                colors: AppColors.capital,
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _Heading(
+            title: 'الأسعار الأصلية',
+            action: 'إضافة سعر',
+            onAction: () => _priceForm(context, sup),
+          ),
+          if (prices.isEmpty)
+            const _Hint('لا توجد أسعار مسجلة. تُعبّأ تلقائياً في فاتورة الشراء')
+          else
+            for (final (p, price) in prices)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(p.name),
+                subtitle: Text('الوحدة: ${p.unit.isEmpty ? '-' : p.unit}'),
+                onTap: () => _priceForm(context, sup, product: p),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      fmt.money(price),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(
+                      tooltip: 'حذف السعر',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => s.removeSupplierPrice(sup.id, p.id),
+                    ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 16),
+          _Heading(
+            title: 'الدفعات المقدمة',
+            action: 'دفعة مقدمة',
+            onAction: () => _advanceForm(context, sup),
+          ),
+          if (advances.isEmpty)
+            const _Hint('لم تُسجَّل دفعات مقدمة لهذا المورد')
+          else
+            for (final a in advances)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(fmt.money(a.amount)),
+                subtitle: Text(
+                  [fmt.date(a.date), if (a.note.isNotEmpty) a.note].join(' • '),
+                ),
+                trailing: IconButton(
+                  tooltip: 'حذف الدفعة',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    if (await confirmDelete(
+                      context,
+                      'الدفعة ${fmt.money(a.amount)}',
+                      detail: 'ستُحذف من المعاملات أيضاً.',
+                    )) {
+                      await s.removeSupplierAdvance(sup.id, a.id);
+                    }
+                  },
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  final String title;
+  final String action;
+  final VoidCallback onAction;
+  const _Heading({
+    required this.title,
+    required this.action,
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+      ),
+      TextButton.icon(
+        onPressed: onAction,
+        icon: const Icon(Icons.add),
+        label: Text(action),
+      ),
+    ],
+  );
+}
+
+class _Hint extends StatelessWidget {
+  final String text;
+  const _Hint(this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Text(
+      text,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  );
+}
+
+/// سعر أصلي لصنف عند المورد.
+Future<void> _priceForm(
+  BuildContext context,
+  Supplier sup, {
+  Product? product,
+}) {
+  final s = context.read<AppState>();
+  final key = GlobalKey<FormState>();
+  Product? chosen = product;
+  final price = TextEditingController(
+    text: product == null ? '' : fmt.number(sup.prices[product.id] ?? 0),
+  );
+  return showFormDialog(
+    context: context,
+    formKey: key,
+    title: 'السعر الأصلي عند ${sup.name}',
+    fields: (setState) => [
+      DropdownButtonFormField<String>(
+        initialValue: chosen?.id,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'الصنف'),
+        items: [
+          for (final p in s.products)
+            DropdownMenuItem(value: p.id, child: Text(p.name)),
+        ],
+        validator: (v) => v == null ? 'اختر الصنف' : null,
+        onChanged: (v) => setState(() => chosen = s.productById(v)),
+      ),
+      TextFormField(
+        controller: price,
+        decoration: InputDecoration(
+          labelText: 'السعر الأصلي',
+          suffixText: chosen?.unit,
+        ),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: numberValidator(),
+      ),
+    ],
+    onSave: () => s.setSupplierPrice(
+      sup.id,
+      chosen?.id ?? '',
+      fmt.parseNumber(price.text) ?? 0,
+    ),
+  );
+}
+
+/// دفعة مقدمة نعطيها للمورد قبل استلام البضاعة.
+Future<void> _advanceForm(BuildContext context, Supplier sup) {
+  final s = context.read<AppState>();
+  final key = GlobalKey<FormState>();
+  final amount = TextEditingController();
+  final note = TextEditingController();
+  var date = DateTime.now();
+  return showFormDialog(
+    context: context,
+    formKey: key,
+    title: 'دفعة مقدمة لـ ${sup.name}',
+    fields: (setState) => [
+      TextFormField(
+        controller: amount,
+        decoration: const InputDecoration(labelText: 'المبلغ المدفوع'),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: numberValidator(min: 0.01),
+      ),
+      DateField(
+        label: 'التاريخ',
+        value: date,
+        onChanged: (d) => setState(() => date = d),
+      ),
+      TextFormField(
+        controller: note,
+        decoration: const InputDecoration(
+          labelText: 'ملاحظة',
+          hintText: 'مثل: دفعة لبضاعة الأسبوع القادم',
+        ),
+      ),
+    ],
+    onSave: () => s.addSupplierAdvance(
+      sup.id,
+      SupplierAdvance(
+        id: newId(),
+        date: date,
+        amount: fmt.parseNumber(amount.text) ?? 0,
+        note: note.text.trim(),
       ),
     ),
   );

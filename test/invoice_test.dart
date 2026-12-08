@@ -115,6 +115,37 @@ void main() {
     expect(s.suppliers, isEmpty);
   });
 
+  test('a supplier advance is spent on his purchase invoice', () async {
+    await s.saveSupplier(
+      const Supplier(id: 'sup', name: 'Ali', prices: {'a': 7}),
+    );
+    final before = s.transactions.fold<double>(0, (t, x) => t + x.amount);
+    await s.addSupplierAdvance(
+      'sup',
+      SupplierAdvance(id: 'adv', date: d, amount: 50),
+    );
+    expect(s.supplierAdvanceBalance(s.supplierById('sup')!), 50);
+
+    // المورد له سعر أصلي 7، فتكون الفاتورة 10 × 7 = 70، منها 50 مدفوعة مقدماً.
+    final buy = Invoice(
+      id: 'pb',
+      type: InvoiceType.purchase,
+      number: s.nextInvoiceNumber(InvoiceType.purchase),
+      date: d,
+      partyName: 'Ali',
+      warehouseId: 'w',
+      lines: const [InvoiceLine(productId: 'a', qty: 10, unitPrice: 7)],
+      prepaid: 60,
+    );
+    await expectLater(s.saveInvoice(buy), throwsStateError);
+
+    await s.saveInvoice(Invoice.fromJson({...buy.toJson(), 'prepaid': 50.0}));
+    expect(s.supplierAdvanceBalance(s.supplierById('sup')!), 0);
+    final after = s.transactions.fold<double>(0, (t, x) => t + x.amount);
+    // الدفعة المقدمة 50 + ما بقي من الفاتورة 20 = 70 بالضبط، لا مرتين.
+    expect(after - before, 70);
+  });
+
   test('carton weight is deducted from the billed quantity', () async {
     // 20 كيلو قائم، 4 كراتين × نصف كيلو = 2 كيلو تُخصم، فالصافي 18.
     await s.saveInvoice(

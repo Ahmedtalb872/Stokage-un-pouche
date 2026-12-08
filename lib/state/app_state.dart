@@ -406,6 +406,101 @@ class AppState extends ChangeNotifier {
     await _saveSuppliers();
   }
 
+  Supplier? supplierById(String id) =>
+      _suppliers.where((x) => x.id == id).firstOrNull;
+
+  /// يحفظ سعراً أصلياً لصنف عند المورد (أو يعدّله).
+  Future<void> setSupplierPrice(
+    String supplierId,
+    String productId,
+    double price,
+  ) async {
+    final sup = supplierById(supplierId);
+    if (sup == null) throw StateError('المورد غير موجود');
+    if (price < 0) throw StateError('السعر لا يكون سالباً');
+    await saveSupplier(sup.copyWith(prices: {...sup.prices, productId: price}));
+  }
+
+  Future<void> removeSupplierPrice(String supplierId, String productId) async {
+    final sup = supplierById(supplierId);
+    if (sup == null) return;
+    await saveSupplier(
+      sup.copyWith(prices: {...sup.prices}..remove(productId)),
+    );
+  }
+
+  /// دفعة مقدمة للمورد: تُسجَّل مصروفاً في المعاملات يوم دُفعت.
+  Future<void> addSupplierAdvance(String supplierId, SupplierAdvance a) async {
+    final sup = supplierById(supplierId);
+    if (sup == null) throw StateError('المورد غير موجود');
+    if (a.amount <= 0) throw StateError('اكتب مبلغ الدفعة');
+    final tx = Transaction(
+      id: newId(),
+      category: TxCategory.supplies,
+      amount: a.amount,
+      date: a.date,
+      note: [
+        'دفعة مقدمة للمورد ${sup.name}',
+        if (a.note.isNotEmpty) a.note,
+      ].join(' - '),
+    );
+    _upsert(_transactions, tx, (e) => e.id);
+    final stored = SupplierAdvance(
+      id: a.id,
+      date: a.date,
+      amount: a.amount,
+      note: a.note,
+      txId: tx.id,
+    );
+    _suppliers = [
+      for (final x in _suppliers)
+        x.id == sup.id ? x.copyWith(advances: [...x.advances, stored]) : x,
+    ];
+    notifyListeners();
+    await Future.wait([_saveTx(), _saveSuppliers()]);
+  }
+
+  /// حذف دفعة مقدمة وتحذف مصروفها من المعاملات.
+  Future<void> removeSupplierAdvance(
+    String supplierId,
+    String advanceId,
+  ) async {
+    final sup = supplierById(supplierId);
+    if (sup == null) return;
+    final adv = sup.advances.where((x) => x.id == advanceId).firstOrNull;
+    if (adv == null) return;
+    if (adv.txId != null) _transactions.removeWhere((t) => t.id == adv.txId);
+    _suppliers = [
+      for (final x in _suppliers)
+        x.id == sup.id
+            ? x.copyWith(
+                advances: [...x.advances.where((a) => a.id != advanceId)],
+              )
+            : x,
+    ];
+    notifyListeners();
+    await Future.wait([_saveTx(), _saveSuppliers()]);
+  }
+
+  /// المبلغ الذي خُصم من دفعات المورد المقدمة في فواتيره (ما عدا [excludeInvoiceId]).
+  double supplierAdvanceUsed(Supplier sup, {String? excludeInvoiceId}) =>
+      _invoices
+          .where(
+            (i) =>
+                i.type == InvoiceType.purchase &&
+                i.id != excludeInvoiceId &&
+                sup.isNamed(i.partyName),
+          )
+          .fold<double>(0, (a, i) => a + i.prepaid);
+
+  /// الرصيد المتاح من دفعاته المقدمة: المدفوع مقدماً ناقص ما خُصم منه.
+  double supplierAdvanceBalance(Supplier sup, {String? excludeInvoiceId}) {
+    final left =
+        sup.advancesTotal -
+        supplierAdvanceUsed(sup, excludeInvoiceId: excludeInvoiceId);
+    return left < 0 ? 0 : left;
+  }
+
   /// فواتير الشراء من هذا المورد، الأحدث أولاً.
   List<Invoice> purchasesFrom(Supplier sup) =>
       _invoices
@@ -1526,6 +1621,15 @@ class AppState extends ChangeNotifier {
     }
     if (inv.debt < 0 || inv.debt > inv.total + 0.0001) {
       throw StateError('مبلغ الدين يجب أن يكون بين 0 وإجمالي الفاتورة');
+    }
+    if (inv.type == InvoiceType.purchase && inv.prepaid > 0.0001) {
+      final sup = supplierNamed(inv.partyName);
+      final available = sup == null
+          ? 0.0
+          : supplierAdvanceBalance(sup, excludeInvoiceId: inv.id);
+      if (sup == null || inv.prepaid > available + 0.0001) {
+        throw StateError('الرصيد المقدم للمورد ${fmt.number(available)} فقط');
+      }
     }
     if (inv.debt + inv.prepaid > inv.total + 0.0001) {
       throw StateError(

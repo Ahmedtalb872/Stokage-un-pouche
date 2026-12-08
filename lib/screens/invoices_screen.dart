@@ -754,6 +754,9 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   late String _warehouseId;
   late DateTime _date;
   late final TextEditingController _party;
+
+  /// المبلغ المخصوم من دفعة مقدمة للمورد (فواتير الشراء فقط).
+  late final TextEditingController _advanceUsed;
   final _partyFocus = FocusNode();
   late final TextEditingController _phone;
   late final TextEditingController _discount;
@@ -795,7 +798,11 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     _partial = e?.partialDelivery ?? false;
     _deliveries = [...?e?.deliveries];
     _showDelivery = _partial;
-    final paid = e == null ? 0.0 : e.total - e.debt;
+    final paid = e == null ? 0.0 : e.total - e.debt - e.prepaid;
+    _advanceUsed = TextEditingController(
+      text: e == null || e.prepaid == 0 ? '' : fmt.number(e.prepaid),
+    );
+    _party.addListener(() => setState(() {}));
     _paidNow = TextEditingController(
       text: _onDebt && paid > 0 ? fmt.number(paid) : '',
     );
@@ -823,6 +830,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
       c.dispose();
     }
     _partyFocus.dispose();
+    _advanceUsed.dispose();
     for (final l in _lines) {
       l.dispose();
     }
@@ -831,9 +839,16 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
 
   String _unitOf(String productId) => s.productById(productId)?.unit ?? '';
 
+  /// المورد المكتوب اسمه في الفاتورة، إن كان مسجلاً.
+  Supplier? get _supplier => _isSale ? null : s.supplierNamed(_party.text);
+
   String _defaultPrice(String productId) {
     final p = s.productById(productId);
-    return p == null ? '' : fmt.number(_isSale ? p.salePrice : p.costPrice);
+    if (p == null) return '';
+    // في الشراء يُعبّأ السعر الأصلي عند المورد إن كان مسجلاً.
+    final own = _supplier?.priceOf(productId);
+    if (own != null) return fmt.number(own);
+    return fmt.number(_isSale ? p.salePrice : p.costPrice);
   }
 
   void _addLine() {
@@ -845,7 +860,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     final inv = _draftWithoutDebt();
     if (!_onDebt) return inv;
     final paid = fmt.parseNumber(_paidNow.text) ?? 0;
-    final debt = (inv.total - paid).clamp(0.0, inv.total);
+    // المدفوع مقدماً (من دفعة المورد) يُخصم أولاً من الإجمالي.
+    final debt = (inv.total - inv.prepaid - paid).clamp(0.0, inv.total);
     return Invoice.fromJson({...inv.toJson(), 'debt': debt});
   }
 
@@ -862,7 +878,9 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     notes: _notes.text.trim(),
     txId: widget.existing?.txId,
     openOrderId: widget.existing?.openOrderId,
-    prepaid: widget.existing?.prepaid ?? 0,
+    prepaid: _isSale
+        ? (widget.existing?.prepaid ?? 0)
+        : (fmt.parseNumber(_advanceUsed.text) ?? 0),
     partialDelivery: _isSale && _partial,
     deliveries: _isSale ? _deliveries : const [],
   );
@@ -908,6 +926,7 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
         runSpacing: 12,
         children: [
           _field(_partyField()),
+          if (!_isSale && _supplier != null) _field(_advanceField()),
           _field(
             TextFormField(
               controller: _phone,
@@ -1121,6 +1140,30 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   }
 
   Widget _field(Widget child) => SizedBox(width: 260, child: child);
+
+  /// خانة خصم دفعة المقدمة من فاتورة الشراء، ويظهر رصيدها المتاح.
+  Widget _advanceField() {
+    final sup = _supplier!;
+    final available = s.supplierAdvanceBalance(
+      sup,
+      excludeInvoiceId: widget.existing?.id,
+    );
+    return TextFormField(
+      controller: _advanceUsed,
+      decoration: InputDecoration(
+        labelText: 'خصم من دفعة مقدمة للمورد',
+        helperText: available > 0
+            ? 'المتاح عنده: ${fmt.money(available)}'
+            : 'لا توجد دفعات مقدمة متاحة لهذا المورد',
+      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: numberValidator(
+        required: false,
+        max: available > 0 ? available : 0,
+      ),
+      onChanged: (_) => setState(() {}),
+    );
+  }
 
   /// اسم العميل أو المورد. في الشراء تُقترح أسماء الموردين المسجلين،
   /// واختيار مورد يملأ هاتفه.
