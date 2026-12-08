@@ -151,9 +151,9 @@ void main() {
   });
 
   test('saved logins round-trip and reject bad data', () {
-    final l = CloudLogin.fromJson(const CloudLogin('36933636', 'x').toJson())!;
-    expect((l.username, l.password), ('36933636', 'x'));
-    expect(l.params, {'p_user': '36933636', 'p_pass': 'x'});
+    final l = CloudLogin.fromJson(const CloudLogin('admin', 'x').toJson())!;
+    expect((l.username, l.password), ('admin', 'x'));
+    expect(l.params, {'p_user': 'admin', 'p_pass': 'x'});
     expect(CloudLogin.fromJson(const {'u': 1}), isNull);
   });
 

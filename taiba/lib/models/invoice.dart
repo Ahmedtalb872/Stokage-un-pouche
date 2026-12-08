@@ -273,18 +273,13 @@ class CompanyInfo {
   /// أُضيفت أصناف البضاعة الأساسية (مرة واحدة).
   final bool productsSet;
 
-  /// حسابات المدير، وتُستخدم حتى يغيّرها من الإعدادات.
-  static const defaultPaymentAccounts = [
-    PaymentAccount('Click', '36933636'),
-    PaymentAccount('Masrvi', '36933636'),
-    PaymentAccount('Sedad', '36933636'),
-    PaymentAccount('BPM', '10020364'),
-  ];
+  /// حسابات الدفع الافتراضية: فارغة، تُضاف من الإعدادات.
+  static const List<PaymentAccount> defaultPaymentAccounts = [];
 
   static const defaultName = 'طيبة للتجارة العامة';
   static const defaultAddress = 'انواكشوط - تفرغ زينة';
-  static const defaultOwnerName = 'أحمد طالب';
-  static const defaultOwnerRole = 'مدير النظام';
+  static const defaultOwnerName = '';
+  static const defaultOwnerRole = '';
   static const defaultInventoryLabel = 'المخزون';
 
   /// أسماء وعناوين مؤقتة من النسخ السابقة تُستبدل ببيانات المؤسسة.
@@ -295,7 +290,7 @@ class CompanyInfo {
   };
 
   /// هاتف المؤسسة على الفواتير.
-  static const defaultPhone = '36 93 36 36';
+  static const defaultPhone = '';
 
   const CompanyInfo({
     this.name = defaultName,

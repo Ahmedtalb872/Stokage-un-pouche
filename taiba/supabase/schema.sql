@@ -227,9 +227,7 @@ grant execute on function public.app_user_delete(text, text, text) to anon, auth
 grant execute on function public.app_change_password(text, text, text) to anon, authenticated;
 grant execute on function public.app_change_login(text, text, text, text) to anon, authenticated;
 
--- حساب المدير الأول، فقط إذا لم يوجد أي مدير. الاسم وكلمة المرور يُغيَّران
--- من التطبيق: الإعدادات ← اسم المستخدم وكلمة المرور.
-insert into public.app_users (username, password_hash, role)
-select '36933636', extensions.crypt('36933636', extensions.gen_salt('bf')), 'admin'
-where not exists (select 1 from public.app_users where role = 'admin')
-on conflict (username) do nothing;
+-- لا يُنشأ حساب دخول افتراضي. لإنشاء أول مدير شغّل هذا الأمر مرة واحدة
+-- بعد استبدال القيم بين الأقواس (اسم المستخدم وكلمة المرور تختارهما أنت):
+-- insert into public.app_users (username, password_hash, role)
+-- values ('<اسم المستخدم>', extensions.crypt('<كلمة المرور>', extensions.gen_salt('bf')), 'admin');

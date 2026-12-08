@@ -287,11 +287,6 @@ void main() {
     await tester.pumpWidget(MedabaApp(state: state));
     await tester.pumpAndSettle();
 
-    expect(find.text(CompanyInfo.defaultOwnerName), findsOneWidget);
-    expect(
-      find.text('مرحباً بك ${CompanyInfo.defaultOwnerName}'),
-      findsOneWidget,
-    );
 
     final invoice = state.invoices.first;
     await tester.enterText(find.byType(TextField).first, invoice.partyName);

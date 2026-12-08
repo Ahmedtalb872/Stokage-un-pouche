@@ -204,7 +204,7 @@ void main() {
     });
     expect(c.name, 'طيبة للتجارة العامة');
     expect(c.address, 'انواكشوط - تفرغ زينة');
-    expect(c.phone, '36 93 36 36');
+    expect(c.phone, '');
   });
 
   test('the company phone replaces an old one once, then stays editable', () {
@@ -329,14 +329,9 @@ void main() {
   });
 
   test('payment accounts default, persist and can be changed', () async {
-    // البيانات المحفوظة قبل إضافة الحسابات تأخذ حسابات المدير.
+    // البيانات المحفوظة قبل إضافة الحسابات لا تأخذ حسابات افتراضية.
     final old = CompanyInfo.fromJson({'name': 'Z'});
-    expect(old.paymentAccounts.map((a) => '${a.name} ${a.number}'), [
-      'Click 36933636',
-      'Masrvi 36933636',
-      'Sedad 36933636',
-      'BPM 10020364',
-    ]);
+    expect(old.paymentAccounts, isEmpty);
 
     final storage = MemoryStorage();
     final a = AppState(storage);
