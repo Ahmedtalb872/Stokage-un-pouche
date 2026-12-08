@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 
-/// شعار المؤسسة: سنابل قمح ذهبية بجانب اسم المؤسسة.
+/// شعار المؤسسة بهوية CODEVIE: مربع كحلي مستدير الزوايا فيه حرف «ف» ذهبي،
+/// بجانب اسم المؤسسة.
 ///
 /// الكلمة الأولى من اسم المؤسسة تُكتب كبيرة، وبقية الاسم تحتها عند [showRest]،
 /// فيتغير الشعار تلقائياً إذا غُيّر الاسم من الإعدادات.
@@ -36,8 +37,11 @@ class BrandLogo extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        BrandMark(size: size * 1.2, onDark: onDark),
+        SizedBox(width: size * 0.25),
         Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               first,
@@ -53,7 +57,7 @@ class BrandLogo extends StatelessWidget {
               Text(
                 rest,
                 style: TextStyle(
-                  color: onDark ? Colors.white : color,
+                  color: onDark ? Colors.white : AppColors.muted,
                   fontSize: size * 0.4,
                   fontWeight: FontWeight.bold,
                   height: 1.0,
@@ -62,116 +66,58 @@ class BrandLogo extends StatelessWidget {
             ],
           ],
         ),
-        SizedBox(width: size * 0.2),
-        WheatMark(size: size * 1.4),
       ],
     );
   }
 }
 
-/// سنبلتا قمح ذهبيتان: رمز «الفخامة».
-class WheatMark extends StatelessWidget {
+/// رمز «الفخامة»: مربع كحلي مستدير بحرف «ف» ذهبي وخط ذهبي رفيع أسفله.
+class BrandMark extends StatelessWidget {
   final double size;
-  const WheatMark({super.key, required this.size});
+
+  /// على خلفية كحلية يُحاط الرمز بإطار ذهبي ليظهر.
+  final bool onDark;
+  const BrandMark({super.key, required this.size, this.onDark = false});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: size * 0.7,
+  Widget build(BuildContext context) => Container(
+    width: size,
     height: size,
-    child: CustomPaint(painter: _WheatPainter()),
-  );
-}
-
-class _WheatPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final paint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFFF2B33D), Color(0xFFB07A12)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(Offset.zero & size);
-    final stroke = Paint()
-      ..shader = paint.shader
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = w * 0.06;
-
-    // سنبلة: ساق منحنية تتوزع عليها حبات على الجانبين.
-    void stalk(Offset base, Offset top, double lean, int grains) {
-      final ctrl = Offset(
-        (base.dx + top.dx) / 2 + lean,
-        (base.dy + top.dy) / 2,
-      );
-      final path = Path()
-        ..moveTo(base.dx, base.dy)
-        ..quadraticBezierTo(ctrl.dx, ctrl.dy, top.dx, top.dy);
-      canvas.drawPath(path, stroke);
-      final metric = path.computeMetrics().first;
-      for (var i = 0; i < grains; i++) {
-        final t = metric.length * (0.42 + i * 0.58 / grains);
-        final tan = metric.getTangentForOffset(t)!;
-        final angle = tan.angle;
-        for (final side in [-1.0, 1.0]) {
-          canvas.save();
-          canvas.translate(tan.position.dx, tan.position.dy);
-          canvas.rotate(-angle + side * 0.55);
-          canvas.drawOval(
-            Rect.fromCenter(
-              center: Offset(0, -w * 0.09 * side),
-              width: w * 0.15,
-              height: w * 0.3,
-            ).shift(Offset(-w * 0.02, 0)),
-            paint,
-          );
-          canvas.restore();
-        }
-      }
-      canvas.drawOval(
-        Rect.fromCenter(center: top, width: w * 0.12, height: w * 0.24),
-        paint,
-      );
-    }
-
-    stalk(Offset(w * 0.45, h), Offset(w * 0.62, h * 0.05), -w * 0.1, 4);
-    stalk(Offset(w * 0.4, h), Offset(w * 0.18, h * 0.3), w * 0.12, 3);
-    // ورقة طويلة تلتف حول الساقين.
-    final leaf = Path()
-      ..moveTo(w * 0.42, h)
-      ..quadraticBezierTo(w * 1.0, h * 0.75, w * 0.95, h * 0.35)
-      ..quadraticBezierTo(w * 0.8, h * 0.75, w * 0.42, h)
-      ..close();
-    canvas.drawPath(leaf, paint);
-  }
-
-  @override
-  bool shouldRepaint(_WheatPainter old) => false;
-}
-
-/// خلفية لافتة الصفحة: موجة خضراء بحافة ذهبية في الجهة اليسرى (بالعربية)،
-/// فوقها رسم صناديق وحافظة فواتير.
-class BannerArt extends StatelessWidget {
-  final double width;
-  const BannerArt({super.key, this.width = 420});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Stack(
-      fit: StackFit.expand,
+    decoration: BoxDecoration(
+      color: AppColors.brand,
+      borderRadius: BorderRadius.circular(size * 0.24),
+      border: onDark
+          ? Border.all(color: AppColors.gold, width: size * 0.03)
+          : null,
+      boxShadow: onDark
+          ? null
+          : const [
+              BoxShadow(
+                color: Color(0x330B1F3A),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+    ),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        CustomPaint(
-          painter: _WavePainter(
-            mirror: Directionality.of(context) == TextDirection.ltr,
+        Text(
+          'ف',
+          style: TextStyle(
+            color: AppColors.gold,
+            fontSize: size * 0.56,
+            fontWeight: FontWeight.w900,
+            height: 1.0,
           ),
         ),
-        const Padding(
-          padding: EdgeInsetsDirectional.only(end: 16, top: 12),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.bottomEnd,
-            child: _Boxes(),
+        SizedBox(height: size * 0.04),
+        Container(
+          width: size * 0.36,
+          height: size * 0.045,
+          decoration: BoxDecoration(
+            color: AppColors.gold,
+            borderRadius: BorderRadius.circular(size),
           ),
         ),
       ],
@@ -179,9 +125,46 @@ class BannerArt extends StatelessWidget {
   );
 }
 
-class _WavePainter extends CustomPainter {
+/// خلفية لافتة الصفحة بهوية CODEVIE: لوح كحلي بتدرج خفيف، عليه شبكة نقاط
+/// ذهبية باهتة وأقواس ذهبية، وفي طرفه رمز «ف» كبير.
+class BannerArt extends StatelessWidget {
+  final double width;
+  const BannerArt({super.key, this.width = 420});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(
+            painter: _PatternPainter(
+              mirror: Directionality.of(context) == TextDirection.ltr,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 28),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: LayoutBuilder(
+                builder: (context, box) => BrandMark(
+                  size: (box.maxHeight * 0.55).clamp(48.0, 120.0),
+                  onDark: true,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PatternPainter extends CustomPainter {
   final bool mirror;
-  const _WavePainter({required this.mirror});
+  const _PatternPainter({required this.mirror});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -190,120 +173,43 @@ class _WavePainter extends CustomPainter {
       canvas.scale(-1, 1);
     }
     final w = size.width, h = size.height;
-    // الموجة تُرسم في الجهة اليسرى من المساحة (نهاية السطر بالعربية).
-    Path wave(double edge) => Path()
-      ..moveTo(0, 0)
-      ..lineTo(w * edge, 0)
-      ..cubicTo(
-        w * (edge - 0.22),
-        h * 0.3,
-        w * (edge + 0.05),
-        h * 0.7,
-        w * (edge - 0.18),
-        h,
-      )
-      ..lineTo(0, h)
-      ..close();
-
-    canvas.drawPath(
-      wave(0.98),
-      Paint()..color = const Color(0xFFF2B33D).withValues(alpha: 0.55),
-    );
-    canvas.drawPath(
-      wave(0.93),
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
       Paint()
         ..shader = const LinearGradient(
-          colors: [Color(0xFF13294D), Color(0xFF07162B)],
+          colors: [Color(0xFF13294D), AppColors.brand],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-        ).createShader(Offset.zero & size),
+        ).createShader(rect),
     );
-    canvas.drawPath(
-      wave(0.93),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = AppColors.gold,
+
+    // شبكة نقاط ذهبية باهتة.
+    final dot = Paint()..color = AppColors.gold.withValues(alpha: 0.14);
+    const step = 18.0;
+    for (var y = step / 2; y < h; y += step) {
+      for (var x = step / 2; x < w; x += step) {
+        canvas.drawCircle(Offset(x, y), 1.4, dot);
+      }
+    }
+
+    // أقواس ذهبية متحدة المركز في الجهة اليسرى (نهاية السطر بالعربية).
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final center = Offset(w * 0.08, h * 1.05);
+    for (var i = 0; i < 4; i++) {
+      arc.color = AppColors.gold.withValues(alpha: 0.5 - i * 0.1);
+      canvas.drawCircle(center, h * (0.45 + i * 0.22), arc);
+    }
+
+    // شريط ذهبي رفيع أسفل اللوح.
+    canvas.drawRect(
+      Rect.fromLTWH(0, h - 4, w, 4),
+      Paint()..color = AppColors.gold,
     );
   }
 
   @override
-  bool shouldRepaint(_WavePainter old) => old.mirror != mirror;
-}
-
-/// كومة صناديق كرتونية ونبتة، مرسومة بالأشكال.
-class _Boxes extends StatelessWidget {
-  const _Boxes();
-
-  Widget _box(double w, double h, Color color) => Container(
-    width: w,
-    height: h,
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [Color.lerp(color, Colors.white, 0.18)!, color],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-      borderRadius: BorderRadius.circular(3),
-      border: Border.all(color: const Color(0x33000000), width: 0.6),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x40000000),
-          blurRadius: 5,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
-    child: Align(
-      alignment: Alignment.topCenter,
-      child: Container(
-        width: w * 0.16,
-        height: h * 0.35,
-        color: const Color(0x26000000),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    const a = Color(0xFFF2B33D), b = Color(0xFFF2B33D), c = Color(0xFFB07A12);
-    // صفوف الكومة من الأسفل للأعلى: (المسافة من النهاية، الارتفاع من الأسفل، العرض، الارتفاع، اللون).
-    const boxes = [
-      (0.0, 0.0, 70.0, 64.0, a),
-      (72.0, 0.0, 78.0, 70.0, b),
-      (152.0, 0.0, 72.0, 62.0, c),
-      (226.0, 0.0, 64.0, 56.0, a),
-      (30.0, 64.0, 66.0, 54.0, c),
-      (98.0, 70.0, 74.0, 60.0, a),
-      (174.0, 62.0, 62.0, 52.0, b),
-      (70.0, 130.0, 64.0, 46.0, b),
-      (136.0, 120.0, 58.0, 48.0, c),
-    ];
-    return SizedBox(
-      width: 360,
-      height: 190,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // نبتة خلف الصناديق.
-          const PositionedDirectional(
-            end: 262,
-            bottom: 30,
-            child: Icon(Icons.eco, size: 110, color: Color(0xFF00704A)),
-          ),
-          const PositionedDirectional(
-            end: 290,
-            bottom: 70,
-            child: Icon(Icons.spa, size: 70, color: Color(0xFF00704A)),
-          ),
-          for (final (end, bottom, w, h, color) in boxes)
-            PositionedDirectional(
-              end: end,
-              bottom: bottom,
-              child: _box(w, h, color),
-            ),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(_PatternPainter old) => old.mirror != mirror;
 }
