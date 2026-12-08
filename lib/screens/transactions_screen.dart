@@ -107,6 +107,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             Text(s.personName(t.personId) ?? '-'),
             Text(t.note),
           ],
+          // فاتورة المعاملة تُعرض PDF بجانب زر التعديل.
+          extraActions: (t) {
+            final inv = s.invoices.where((i) => i.txId == t.id).firstOrNull;
+            return [
+              if (inv != null)
+                TableAction(
+                  tooltip: 'عرض الفاتورة PDF',
+                  icon: Icons.picture_as_pdf_outlined,
+                  color: AppColors.expense.last,
+                  onTap: () => openInvoicePdf(context, inv),
+                ),
+            ];
+          },
           onEdit: (t) {
             final inv = s.invoices.where((i) => i.txId == t.id).firstOrNull;
             if (inv != null) {

@@ -14,6 +14,7 @@ import '../widgets/data_table_card.dart';
 import '../widgets/shell_nav.dart';
 import 'business_actions.dart';
 import 'daily_screens.dart';
+import 'invoices_screen.dart';
 import 'sales_log_screen.dart';
 
 /// الصفحة الرئيسية: ترحيب، اختصارات سريعة، ثلاثة أرقام، وآخر المعاملات.
@@ -476,26 +477,33 @@ class _RecentTransactions extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final head = TextStyle(color: cs.onSurfaceVariant, fontSize: 15);
-    Widget row(List<Widget> cells, {Color? color, bool line = true}) =>
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: color == null ? null : BorderRadius.circular(12),
-            border: line && color == null
-                ? Border(bottom: BorderSide(color: cs.outlineVariant))
-                : null,
-          ),
-          child: Row(
-            children: [
-              for (final (i, c) in cells.indexed)
-                Expanded(
-                  flex: i == 1 ? 3 : 2,
-                  child: Align(alignment: Alignment.center, child: c),
-                ),
-            ],
-          ),
-        );
+    final s = context.read<AppState>();
+    Widget row(
+      List<Widget> cells, {
+      Color? color,
+      bool line = true,
+      Widget? action,
+    }) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: color == null ? null : BorderRadius.circular(12),
+        border: line && color == null
+            ? Border(bottom: BorderSide(color: cs.outlineVariant))
+            : null,
+      ),
+      child: Row(
+        children: [
+          for (final (i, c) in cells.indexed)
+            Expanded(
+              flex: i == 1 ? 3 : 2,
+              child: Align(alignment: Alignment.center, child: c),
+            ),
+          // زر عرض فاتورة المعاملة PDF.
+          SizedBox(width: 40, child: action),
+        ],
+      ),
+    );
 
     return Card(
       child: Padding(
@@ -533,32 +541,49 @@ class _RecentTransactions extends StatelessWidget {
                 Text('المبلغ', style: head),
               ], color: const Color(0xFFF5EFE4)),
               for (final (i, t) in items.indexed)
-                row(line: i < items.length - 1, [
-                  Text(fmt.date(t.date)),
-                  Text(
-                    t.note.isEmpty ? t.category.label : t.note,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
+                row(
+                  line: i < items.length - 1,
+                  action: switch (s.invoices
+                      .where((v) => v.txId == t.id)
+                      .firstOrNull) {
+                    final inv? => IconButton(
+                      tooltip: 'عرض الفاتورة PDF',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.picture_as_pdf_outlined,
+                        color: AppColors.expense.last,
+                      ),
+                      onPressed: () => openInvoicePdf(context, inv),
                     ),
-                    decoration: BoxDecoration(
-                      color: _tone(t.category).$2,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      t.category.label,
+                    _ => null,
+                  },
+                  [
+                    Text(fmt.date(t.date)),
+                    Text(
+                      t.note.isEmpty ? t.category.label : t.note,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: _tone(t.category).$1),
                     ),
-                  ),
-                  Text(
-                    fmt.money(t.amount),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ]),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _tone(t.category).$2,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        t.category.label,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: _tone(t.category).$1),
+                      ),
+                    ),
+                    Text(
+                      fmt.money(t.amount),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
             ],
           ],
         ),
