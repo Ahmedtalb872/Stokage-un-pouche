@@ -89,19 +89,17 @@ void main() {
     expect(s.totalIncome(), 1000);
   });
 
-  test('rejects overselling and empty invoices', () async {
-    expect(
-      () => s.saveInvoice(
-        sale('i1', const [
-          InvoiceLine(productId: 'a', qty: 30, unitPrice: 20),
-          InvoiceLine(productId: 'a', qty: 30, unitPrice: 20),
-        ]),
-      ),
-      throwsStateError,
-    );
+  test('allows selling beyond stock but rejects empty invoices', () async {
     expect(() => s.saveInvoice(sale('i2', const [])), throwsStateError);
     expect(s.invoices, isEmpty);
-    expect(s.stockOf('a'), 50);
+    // البيع مسموح حتى لو تجاوز المخزون، فيصبح الرصيد سالباً.
+    await s.saveInvoice(
+      sale('i1', const [
+        InvoiceLine(productId: 'a', qty: 30, unitPrice: 20),
+        InvoiceLine(productId: 'a', qty: 30, unitPrice: 20),
+      ]),
+    );
+    expect(s.stockOf('a'), -10);
   });
 
   test('purchase invoice adds stock; delete reverses it', () async {
