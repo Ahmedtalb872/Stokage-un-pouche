@@ -40,10 +40,6 @@ class WorkersScreen extends StatelessWidget {
         ),
         const LaborPaymentsCard(),
         const SizedBox(height: 16),
-        ContractJobsCard(
-          onNewContractor: () => showWorkerForm(context, contract: true),
-        ),
-        const SizedBox(height: 16),
         if (s.workers.isEmpty)
           const Card(
             child: EmptyState(
@@ -577,10 +573,11 @@ Future<void> showWorkerForm(
       ),
       SegmentedButton<int>(
         showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: 0, label: Text('راتب شهري')),
-          ButtonSegment(value: 1, label: Text('يومية')),
-          ButtonSegment(value: 2, label: Text('مقاولة')),
+        segments: [
+          const ButtonSegment(value: 0, label: Text('راتب شهري')),
+          const ButtonSegment(value: 1, label: Text('يومية')),
+          // المقاولة تبقى ظاهرة فقط لمن كان مقاولاً من قبل، حتى لا يتغير نوعه.
+          if (kind == 2) const ButtonSegment(value: 2, label: Text('مقاولة')),
         ],
         selected: {kind},
         onSelectionChanged: (v) => setState(() => kind = v.first),
