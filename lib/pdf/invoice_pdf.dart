@@ -68,15 +68,15 @@ abstract final class _Icons {
 
 pw.ThemeData? _theme;
 
-/// يحمّل خط Readex Pro (للـPDF لأن Tajawal لا يحتوي أشكال الحروف المتصلة) وخط الأيقونات مرة واحدة؛ خطوط PDF الافتراضية لا تدعم العربية.
+/// يحمّل خط Tajawal (مع أشكال الحروف المتصلة المضافة إليه) وخط الأيقونات مرة واحدة؛ خطوط PDF الافتراضية لا تدعم العربية.
 /// نوسّع مسافة الكلمات قليلاً لتتضح الكلمات العربية.
 Future<pw.ThemeData> loadPdfTheme() async {
   if (_theme != null) return _theme!;
   final theme = pw.ThemeData.withFont(
     base: pw.Font.ttf(
-      await rootBundle.load('assets/fonts/ReadexPro-Regular.ttf'),
+      await rootBundle.load('assets/fonts/Tajawal-Regular.ttf'),
     ),
-    bold: pw.Font.ttf(await rootBundle.load('assets/fonts/ReadexPro-Bold.ttf')),
+    bold: pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Bold.ttf')),
     icons: pw.Font.ttf(await rootBundle.load('assets/fonts/InvoiceIcons.ttf')),
   );
   return _theme = theme.copyWith(
