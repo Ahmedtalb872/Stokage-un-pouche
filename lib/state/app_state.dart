@@ -4,6 +4,7 @@ import '../data/storage.dart';
 import '../models/debt.dart';
 import '../models/open_order.dart';
 import '../models/plot.dart';
+import '../models/sale_entry.dart';
 import '../models/shipment.dart';
 import '../models/car.dart';
 import '../models/inventory.dart';
@@ -143,6 +144,7 @@ class AppState extends ChangeNotifier {
   static const _kShipments = 'shipments';
   static const _kOrders = 'open_orders';
   static const _kPlots = 'plots';
+  static const _kSales = 'sales_log';
 
   /// كل مفاتيح التخزين، لمزامنتها مع قاعدة البيانات.
   static const storageKeys = [
@@ -172,6 +174,7 @@ class AppState extends ChangeNotifier {
   List<StockMove> _moves = [];
   List<Invoice> _invoices = [];
   List<Debt> _debts = [];
+  List<SaleEntry> _sales = [];
   List<Car> _cars = [];
   List<Shipment> _shipments = [];
   List<OpenOrder> _orders = [];
@@ -260,6 +263,7 @@ class AppState extends ChangeNotifier {
     _shipments = await _read(_kShipments, Shipment.fromJson);
     _orders = await _read(_kOrders, OpenOrder.fromJson);
     _plots = await _read(_kPlots, Plot.fromJson);
+    _sales = await _read(_kSales, SaleEntry.fromJson);
     final company = await _storage.readList(_kCompany);
     if (company.isNotEmpty) _company = CompanyInfo.fromJson(company.first);
     loaded = true;
@@ -343,6 +347,7 @@ class AppState extends ChangeNotifier {
       _storage.writeList(_kPlots, _plots.map((e) => e.toJson()).toList());
 
   Future<void> _saveAll() => Future.wait([
+    _saveSales(),
     _savePlots(),
     _saveInvoices(),
     _saveDebts(),
@@ -356,6 +361,37 @@ class AppState extends ChangeNotifier {
     _saveProducts(),
     _saveMoves(),
   ]);
+
+  Future<void> _saveSales() =>
+      _storage.writeList(_kSales, _sales.map((e) => e.toJson()).toList());
+
+  // ---------- سجل المبيعات ----------
+
+  /// سطور سجل المبيعات، الأحدث أولاً.
+  List<SaleEntry> get sales =>
+      [..._sales]..sort((a, b) => b.date.compareTo(a.date));
+
+  Future<void> saveSale(SaleEntry e) async {
+    _upsert(_sales, e, (x) => x.id);
+    notifyListeners();
+    await _saveSales();
+  }
+
+  Future<void> deleteSale(String id) async {
+    _sales.removeWhere((x) => x.id == id);
+    notifyListeners();
+    await _saveSales();
+  }
+
+  /// أسماء الزبائن والأصناف المسجلة، لاقتراحها عند الإدخال.
+  List<String> get saleCustomers =>
+      {for (final x in _sales) x.customer}.where((n) => n.isNotEmpty).toList();
+  List<String> get saleItems =>
+      {for (final x in _sales) x.item}.where((n) => n.isNotEmpty).toList();
+
+  /// آخر كود وسعر استُعملا لصنف، لتعبئتهما تلقائياً.
+  SaleEntry? lastSaleOf(String item) =>
+      sales.where((x) => x.item == item.trim()).firstOrNull;
 
   static void _upsert<T>(List<T> list, T item, String Function(T) id) {
     final i = list.indexWhere((e) => id(e) == id(item));
@@ -3150,6 +3186,7 @@ class AppState extends ChangeNotifier {
     _shipments.clear();
     _orders.clear();
     _plots.clear();
+    _sales.clear();
     notifyListeners();
     await _saveAll();
   }

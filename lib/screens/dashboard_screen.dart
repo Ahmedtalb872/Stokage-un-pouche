@@ -4,15 +4,18 @@ import 'package:provider/provider.dart';
 import '../models/debt.dart';
 import '../models/invoice.dart';
 import '../models/models.dart';
+import '../models/sale_entry.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/brand.dart';
 import '../widgets/common.dart';
+import '../widgets/data_table_card.dart';
 import '../widgets/shell_nav.dart';
 import 'business_actions.dart';
 import 'daily_screens.dart';
 import 'inventory_screen.dart';
+import 'sales_log_screen.dart';
 
 /// الصفحة الرئيسية: ترحيب، اختصارات سريعة، ثلاثة أرقام، وآخر المعاملات.
 class DashboardScreen extends StatelessWidget {
@@ -33,6 +36,8 @@ class DashboardScreen extends StatelessWidget {
       padding: pagePadding,
       children: [
         const _Welcome(),
+        const SizedBox(height: 20),
+        _RecentSales(items: s.sales.take(8).toList()),
         const SizedBox(height: 20),
         _Grid(
           children: [
@@ -402,6 +407,63 @@ class _Total extends StatelessWidget {
       ),
     );
   }
+}
+
+/// آخر سطور سجل المبيعات بنفس أعمدة جدول Excel، مع «بيع جديد» و«عرض الكل».
+class _RecentSales extends StatelessWidget {
+  final List<SaleEntry> items;
+  const _RecentSales({required this.items});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.point_of_sale_outlined),
+              const SizedBox(width: 10),
+              Text(
+                'آخر المبيعات',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton.icon(
+                onPressed: () => showSaleEntryForm(context),
+                icon: const Icon(Icons.add),
+                label: const Text('بيع جديد'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => ShellNav.maybeOf(context)?.go(ShellPage.sales),
+                icon: const Text('عرض الكل'),
+                label: const Icon(Icons.chevron_left),
+              ),
+            ],
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      DataTableCard<SaleEntry>(
+        columns: saleColumns,
+        items: items,
+        emptyMessage: 'لا توجد مبيعات بعد؛ اضغط «بيع جديد» لتسجيل أول بيع',
+        cells: saleCells,
+        onEdit: (x) => showSaleEntryForm(context, existing: x),
+      ),
+    ],
+  );
 }
 
 /// جدول آخر المعاملات مع زر «عرض الكل».

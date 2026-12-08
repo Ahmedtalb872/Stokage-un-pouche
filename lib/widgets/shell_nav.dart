@@ -15,12 +15,13 @@ class ShellNav extends InheritedWidget {
 /// أرقام صفحات الهيكل الرئيسي بنفس ترتيب القائمة الجانبية.
 abstract final class ShellPage {
   static const home = 0;
-  static const partners = 1;
-  static const workers = 2;
-  static const inventory = 3;
-  static const invoices = 4;
-  static const debts = 5;
-  static const transactions = 6;
-  static const profits = 7;
-  static const settings = 8;
+  static const sales = 1;
+  static const partners = 2;
+  static const workers = 3;
+  static const inventory = 4;
+  static const invoices = 5;
+  static const debts = 6;
+  static const transactions = 7;
+  static const profits = 8;
+  static const settings = 9;
 }
