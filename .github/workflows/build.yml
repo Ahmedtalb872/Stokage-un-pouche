@@ -121,7 +121,9 @@ jobs:
           flutter pub get
           flutter build web --release \
             --base-href "/${{ github.event.repository.name }}/" \
-            --dart-define=DEMO=${{ vars.DEMO_DATA || 'false' }}
+            --dart-define=SUPABASE_URL= \
+            --dart-define=DEMO=true
+          # معاينة على GitHub Pages: نسخة تجريبية محلية بدون تسجيل دخول.
           # رقم نسخة في روابط الملفات حتى يحمّل المتصفح النسخة الجديدة فوراً.
           python3 tool/cache_bust.py build/web "${GITHUB_SHA::8}"
           # يمنع GitHub Pages من معالجة الملفات بـ Jekyll، ويدعم الروابط العميقة.
