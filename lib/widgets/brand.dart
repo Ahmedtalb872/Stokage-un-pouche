@@ -144,16 +144,11 @@ class BannerArt extends StatelessWidget {
               mirror: Directionality.of(context) == TextDirection.ltr,
             ),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 28),
+          const Padding(
+            padding: EdgeInsetsDirectional.only(end: 28),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: LayoutBuilder(
-                builder: (context, box) => BrandMark(
-                  size: (box.maxHeight * 0.55).clamp(48.0, 120.0),
-                  onDark: true,
-                ),
-              ),
+              child: BrandMark(size: 84, onDark: true),
             ),
           ),
         ],
