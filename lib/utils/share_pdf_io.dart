@@ -7,5 +7,5 @@ Future<void> sharePdfFile(Uint8List bytes, String filename) =>
     Printing.sharePdf(bytes: bytes, filename: filename);
 
 /// على الأجهزة: مشاركة الصورة بقائمة النظام.
-Future<void> shareImageFile(Uint8List bytes, String filename) =>
+Future<bool> shareImageFile(Uint8List bytes, String filename) =>
     Printing.sharePdf(bytes: bytes, filename: filename);

@@ -14,9 +14,30 @@ Future<void> sharePdfFile(Uint8List bytes, String filename) async {
 
 /// يرسل صورة (الفاتورة كصورة): على الهاتف عبر قائمة المشاركة فتظهر صورةً
 /// في واتساب، وعلى الحاسوب تُنزَّل.
-Future<void> shareImageFile(Uint8List bytes, String filename) async {
-  if (await _shareOnPhone(bytes, filename, 'image/jpeg')) return;
+///
+/// يعيد false على الهاتف إذا رفض المتصفح فتح قائمة المشاركة (مثلاً لأن
+/// الضغطة انتهت مهلتها)، فتطلب الواجهة ضغطة جديدة بدل التنزيل.
+Future<bool> shareImageFile(Uint8List bytes, String filename) async {
+  if (_isPhone && _canShareFiles(filename, 'image/jpeg')) {
+    return _shareOnPhone(bytes, filename, 'image/jpeg');
+  }
+  // متصفح لا يشارك الملفات (أو حاسوب): تُنزَّل الصورة.
   _download(bytes, filename, 'image/jpeg');
+  return true;
+}
+
+/// هل يستطيع المتصفح مشاركة ملف من هذا النوع مع التطبيقات؟
+bool _canShareFiles(String filename, String type) {
+  try {
+    final probe = web.File(
+      <JSAny>[].toJS,
+      filename,
+      web.FilePropertyBag(type: type),
+    );
+    return web.window.navigator.canShare(web.ShareData(files: [probe].toJS));
+  } catch (_) {
+    return false;
+  }
 }
 
 void _download(Uint8List bytes, String filename, String type) {

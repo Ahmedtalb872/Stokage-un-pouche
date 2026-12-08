@@ -500,8 +500,17 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
   /// (المتصفح يرفض المشاركة إذا تأخرت بعد الضغطة).
   final _image = <InvoiceLanguage, Future<Uint8List>>{};
 
-  Future<Uint8List> _buildImage() =>
-      _image[_language] ??= _build().then((pdf) => pdfToJpeg(pdf));
+  /// الصور الجاهزة: تُرسل فوراً عند الضغط، لأن المتصفح لا يفتح قائمة
+  /// المشاركة إذا تأخر الإرسال بعد الضغطة.
+  final _readyImage = <InvoiceLanguage, Uint8List>{};
+
+  Future<Uint8List> _buildImage() {
+    final lang = _language;
+    return _image[lang] ??= _build().then((pdf) => pdfToJpeg(pdf)).then((b) {
+      _readyImage[lang] = b;
+      return b;
+    });
+  }
 
   String get imageName => fileName.replaceAll('.pdf', '.jpg');
 
@@ -513,16 +522,55 @@ class _InvoicePdfPageState extends State<InvoicePdfPage> {
   }
 
   Future<void> _sendImage() async {
-    try {
-      await shareImageFile(await _buildImage(), imageName);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذّر تحويل الفاتورة إلى صورة؛ أرسلها PDF'),
+    final ready = _readyImage[_language];
+    // الصورة جاهزة: تُفتح قائمة التطبيقات مباشرة مع هذه الضغطة.
+    if (ready != null && await shareImageFile(ready, imageName)) return;
+    if (!mounted) return;
+    // لم تجهز بعد، أو رفض المتصفح: نافذة صغيرة بزر «مشاركة» يفتح القائمة.
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('إرسال الفاتورة كصورة'),
+        content: FutureBuilder<Uint8List>(
+          future: _buildImage(),
+          builder: (context, snap) => snap.hasError
+              ? const Text('تعذّر تحويل الفاتورة إلى صورة؛ أرسلها PDF')
+              : snap.hasData
+              ? const Text('الصورة جاهزة. اضغط «مشاركة» واختر التطبيق.')
+              : const Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                    SizedBox(width: 14),
+                    Text('جاري تجهيز الصورة...'),
+                  ],
+                ),
         ),
-      );
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('إغلاق'),
+          ),
+          FutureBuilder<Uint8List>(
+            future: _buildImage(),
+            builder: (context, snap) => FilledButton.icon(
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('مشاركة'),
+              onPressed: snap.hasData
+                  ? () async {
+                      if (await shareImageFile(snap.data!, imageName) &&
+                          dialog.mounted) {
+                        Navigator.pop(dialog);
+                      }
+                    }
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<Uint8List> _build() => _pdf[_language] ??= buildInvoicePdf(
