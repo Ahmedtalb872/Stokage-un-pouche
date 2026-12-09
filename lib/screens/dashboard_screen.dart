@@ -37,21 +37,26 @@ class DashboardScreen extends StatelessWidget {
       children: [
         const _Welcome(),
         const SizedBox(height: 20),
-        _Grid(
+        Row(
           children: [
-            _QuickAction(
-              title: 'شراء جديد',
-              subtitle: 'اختر المخزن ثم أضف البضاعة',
-              icon: Icons.inventory_2,
-              color: const Color(0xFF8A5A00),
-              onTap: () => startDeal(context, sale: false),
+            Expanded(
+              child: _QuickAction(
+                title: 'شراء جديد',
+                subtitle: 'اختر المخزن ثم أضف البضاعة',
+                icon: Icons.inventory_2,
+                color: const Color(0xFF8A5A00),
+                onTap: () => startDeal(context, sale: false),
+              ),
             ),
-            _QuickAction(
-              title: 'بيع جديد',
-              subtitle: 'فاتورة بيع للزبون',
-              icon: Icons.add_shopping_cart,
-              color: const Color(0xFF00704A),
-              onTap: () => startDeal(context, sale: true),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickAction(
+                title: 'بيع جديد',
+                subtitle: 'فاتورة بيع للزبون',
+                icon: Icons.add_shopping_cart,
+                color: const Color(0xFF00704A),
+                onTap: () => startDeal(context, sale: true),
+              ),
             ),
           ],
         ),
@@ -102,7 +107,7 @@ class DashboardScreen extends StatelessWidget {
                   'لنا • وعلينا ${fmt.money(s.debtsRemaining(DebtDirection.weOwe))}'
                   ' • اضغط للتفاصيل',
               icon: Icons.account_balance_wallet_outlined,
-              color: const Color(0xFF274C86),
+              color: AppColors.brand,
               onTap: () {
                 final go = ShellNav.maybeOf(context)?.go;
                 Navigator.push(
@@ -392,43 +397,39 @@ class _QuickAction extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: Color.alphaBlend(color.withValues(alpha: 0.07), Colors.white),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: color.withValues(alpha: 0.14)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _IconTile(icon: icon, color: color, badge: true),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(color: cs.onSurfaceVariant),
-                    ),
-                  ],
+              Row(
+                children: [
+                  _IconTile(icon: icon, color: color, badge: true, size: 48),
+                  const Spacer(),
+                  Icon(Icons.chevron_left, color: color),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: color.withValues(alpha: 0.14),
-                child: Icon(Icons.chevron_left, color: color),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11.5),
               ),
             ],
           ),
@@ -443,16 +444,18 @@ class _IconTile extends StatelessWidget {
   final IconData icon;
   final Color color;
   final bool badge;
+  final double size;
   const _IconTile({
     required this.icon,
     required this.color,
     this.badge = false,
+    this.size = 80,
   });
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 80,
-    height: 80,
+    width: size,
+    height: size,
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
@@ -460,7 +463,7 @@ class _IconTile extends StatelessWidget {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        Icon(icon, color: color, size: 44),
+        Icon(icon, color: color, size: size * 0.55),
         if (badge)
           PositionedDirectional(
             end: 12,
@@ -500,7 +503,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final card = Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Color.alphaBlend(color.withValues(alpha: 0.05), Colors.white),
         borderRadius: BorderRadius.circular(20),
@@ -516,18 +519,18 @@ class _Total extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: color,
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     fmt.number(value),
                     style: const TextStyle(
-                      fontSize: 32,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -536,7 +539,7 @@ class _Total extends StatelessWidget {
               ],
             ),
           ),
-          _IconTile(icon: icon, color: color),
+          _IconTile(icon: icon, color: color, size: 58),
           if (onTap != null) ...[
             const SizedBox(width: 8),
             Icon(Icons.chevron_left, color: color),
