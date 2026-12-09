@@ -419,6 +419,12 @@ Future<void> openInvoiceEditor(
   Supplier? supplier,
 }) async {
   final s = context.read<AppState>();
+  // البيع يفتح الفاتورة مباشرة: إن لم يوجد مخزن نُنشئ واحداً افتراضياً
+  // يمكن تعديله أو حذفه لاحقاً من صفحة المخازن.
+  if (s.warehouses.isEmpty && type == InvoiceType.sale) {
+    await s.saveWarehouse(Warehouse(id: newId(), name: 'المخزن الرئيسي'));
+    if (!context.mounted) return;
+  }
   // لا مخزن أو لا صنف بعد: نفتح نموذج الإضافة مباشرة ثم نكمل إلى الفاتورة.
   if (s.warehouses.isEmpty) {
     _hint(context, 'أضف أولاً المخزن الذي تُحفظ فيه البضاعة');
