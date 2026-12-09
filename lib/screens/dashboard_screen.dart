@@ -139,32 +139,11 @@ class _ManageSection extends StatelessWidget {
     void open(int page) => go?.call(page);
     final tiles = <_ManageTile>[
       _ManageTile(
-        title: s.company.inventoryLabel,
-        subtitle: '${s.products.length} صنف',
-        icon: Icons.inventory_2_outlined,
-        color: AppColors.good,
-        onTap: () => open(ShellPage.inventory),
-      ),
-      _ManageTile(
         title: 'سجل المبيعات',
         subtitle: '${s.sales.length} عملية',
         icon: Icons.point_of_sale_outlined,
         color: AppColors.good,
         onTap: () => open(ShellPage.sales),
-      ),
-      _ManageTile(
-        title: 'الفواتير',
-        subtitle: '${s.invoices.length} فاتورة',
-        icon: Icons.description_outlined,
-        color: AppColors.navyBlue,
-        onTap: () => open(ShellPage.invoices),
-      ),
-      _ManageTile(
-        title: 'دفتر الديون',
-        subtitle: '${s.debts.length} دين',
-        icon: Icons.account_balance_wallet_outlined,
-        color: AppColors.bad,
-        onTap: () => open(ShellPage.debts),
       ),
       _ManageTile(
         title: 'الموردون',
