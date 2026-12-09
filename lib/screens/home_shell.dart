@@ -153,26 +153,50 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: Builder(
         builder: (bar) {
           final i = _phoneTabs.indexOf(_index);
-          return NavigationBar(
-            selectedIndex: i < 0 ? _phoneTabs.length : i,
-            onDestinationSelected: (n) {
-              if (n == _phoneTabs.length) {
-                Scaffold.of(bar).openDrawer();
-              } else {
-                _go(_phoneTabs[n]);
-              }
-            },
-            destinations: [
-              for (final (n, tab) in _phoneTabs.indexed)
-                NavigationDestination(
-                  icon: Icon(_phoneIcons[n]),
-                  label: _label(bar, tab),
+          return NavigationBarTheme(
+            data: NavigationBarThemeData(
+              backgroundColor: AppColors.navBackground,
+              indicatorColor: const Color(0x33F2B33D),
+              iconTheme: WidgetStateProperty.resolveWith(
+                (st) => IconThemeData(
+                  color: st.contains(WidgetState.selected)
+                      ? AppColors.gold
+                      : AppColors.navMuted,
                 ),
-              const NavigationDestination(
-                icon: Icon(Icons.more_horiz),
-                label: 'المزيد',
               ),
-            ],
+              labelTextStyle: WidgetStateProperty.resolveWith(
+                (st) => TextStyle(
+                  fontSize: 12,
+                  fontWeight: st.contains(WidgetState.selected)
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                  color: st.contains(WidgetState.selected)
+                      ? AppColors.gold
+                      : AppColors.navMuted,
+                ),
+              ),
+            ),
+            child: NavigationBar(
+              selectedIndex: i < 0 ? _phoneTabs.length : i,
+              onDestinationSelected: (n) {
+                if (n == _phoneTabs.length) {
+                  Scaffold.of(bar).openDrawer();
+                } else {
+                  _go(_phoneTabs[n]);
+                }
+              },
+              destinations: [
+                for (final (n, tab) in _phoneTabs.indexed)
+                  NavigationDestination(
+                    icon: Icon(_phoneIcons[n]),
+                    label: _label(bar, tab),
+                  ),
+                const NavigationDestination(
+                  icon: Icon(Icons.more_horiz),
+                  label: 'المزيد',
+                ),
+              ],
+            ),
           );
         },
       ),
