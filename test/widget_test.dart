@@ -45,7 +45,7 @@ void main() {
           await tester.tap(find.byIcon(Icons.menu));
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.text(label).last);
+        await tester.tap(find.text(label).hitTestable().last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
