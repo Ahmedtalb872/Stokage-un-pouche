@@ -26,6 +26,20 @@ class _Dest {
   const _Dest(this.label, this.icon, this.page);
 }
 
+/// تبويبات شريط التنقل السفلي على الهاتف، مع أيقوناتها بالترتيب.
+const _phoneTabs = [
+  ShellPage.home,
+  ShellPage.inventory,
+  ShellPage.invoices,
+  ShellPage.debts,
+];
+const _phoneIcons = [
+  Icons.home_outlined,
+  Icons.inventory_2_outlined,
+  Icons.description_outlined,
+  Icons.account_balance_wallet_outlined,
+];
+
 /// بنفس ترتيب أرقام [ShellPage].
 const _dests = [
   _Dest('الرئيسية', Icons.home_outlined, DashboardScreen()),
@@ -135,6 +149,33 @@ class _HomeShellState extends State<HomeShell> {
         ),
       ),
       body: page,
+      // شريط أسفل للتنقل السريع، والمزيد يفتح القائمة الكاملة.
+      bottomNavigationBar: Builder(
+        builder: (bar) {
+          final i = _phoneTabs.indexOf(_index);
+          return NavigationBar(
+            selectedIndex: i < 0 ? _phoneTabs.length : i,
+            onDestinationSelected: (n) {
+              if (n == _phoneTabs.length) {
+                Scaffold.of(bar).openDrawer();
+              } else {
+                _go(_phoneTabs[n]);
+              }
+            },
+            destinations: [
+              for (final (n, tab) in _phoneTabs.indexed)
+                NavigationDestination(
+                  icon: Icon(_phoneIcons[n]),
+                  label: _label(bar, tab),
+                ),
+              const NavigationDestination(
+                icon: Icon(Icons.more_horiz),
+                label: 'المزيد',
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
