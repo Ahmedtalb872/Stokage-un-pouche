@@ -17,8 +17,6 @@ const _ink = PdfColor.fromInt(0xFF0B1F3A);
 const _muted = PdfColor.fromInt(0xFF5B6B82);
 // هوية CODEVIE: كحلي 0B1F3A، ذهبي F2B33D، رملي F5EFE4.
 const _blue = PdfColor.fromInt(0xFF0B1F3A);
-const _blueDark = PdfColor.fromInt(0xFF0B1F3A);
-const _blueLight = PdfColor.fromInt(0xFF13294D);
 const _gold = PdfColor.fromInt(0xFFF2B33D);
 const _headTop = PdfColor.fromInt(0xFFF5EFE4);
 const _headBottom = PdfColor.fromInt(0xFFFCFAF5);
@@ -510,10 +508,9 @@ pw.Widget _linesCard(
   Invoice inv,
   Product? Function(String) productOf,
 ) {
-  const headStyle = pw.TextStyle(fontSize: 10.5, color: PdfColors.white);
+  const headStyle = pw.TextStyle(fontSize: 10.5, color: _ink);
   // الأعمدة بترتيب القراءة: الصنف، الكمية، سعر الفرد، الإجمالي، الرقم.
   List<T> inOrder<T>(List<T> cells) => rtl ? cells.reversed.toList() : cells;
-  const sep = pw.BorderSide(color: _line);
 
   pw.Widget head(String t) => pw.Padding(
     padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 9),
@@ -621,54 +618,53 @@ pw.Widget _linesCard(
     ),
   );
 
-  return pw.Container(
-    decoration: pw.BoxDecoration(
-      border: pw.Border.all(color: _cardBorder),
-      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(12)),
-    ),
-    child: pw.ClipRRect(
-      horizontalRadius: 11,
-      verticalRadius: 11,
-      child: pw.Table(
-        border: const pw.TableBorder(
-          verticalInside: sep,
-          horizontalInside: sep,
-        ),
-        // جدول pdf لا يدعم الاتجاه من اليمين لليسار؛ الأعمدة تُرتَّب دائماً من
-        // اليسار، فنعكسها في العربية ليظهر الصنف يميناً والرقم يساراً.
-        columnWidths: {
-          for (final (i, w) in inOrder(const [4.2, 1.3, 1.5, 1.8, 0.5]).indexed)
-            i: pw.FlexColumnWidth(w),
-        },
-        children: [
-          pw.TableRow(
-            decoration: const pw.BoxDecoration(
-              gradient: pw.LinearGradient(colors: [_blueLight, _blueDark]),
-            ),
-            children: inOrder([
-              head(t.item),
-              head(t.quantity),
-              head(t.unitPrice),
-              head(t.lineTotal),
-              head('#'),
-            ]),
-          ),
-          for (final (i, l) in inv.lines.indexed)
-            pw.TableRow(
-              decoration: pw.BoxDecoration(
-                color: i.isOdd ? _rowTint : PdfColors.white,
-              ),
-              children: inOrder([
-                description(productOf(l.productId), l),
-                qtyCell(l, productOf(l.productId)?.unit ?? ''),
-                value(t.money(l.unitPrice)),
-                value(t.money(l.total), bold: true),
-                value('${i + 1}', bold: true),
-              ]),
-            ),
-        ],
+  // شكل الفاتورة الورقية: شبكة بخطوط سوداء بسيطة، وصف الإجمالي في آخر الجدول.
+  const grid = pw.TableBorder(
+    top: pw.BorderSide(width: 0.8),
+    bottom: pw.BorderSide(width: 0.8),
+    left: pw.BorderSide(width: 0.8),
+    right: pw.BorderSide(width: 0.8),
+    horizontalInside: pw.BorderSide(width: 0.6),
+    verticalInside: pw.BorderSide(width: 0.6),
+  );
+  final grandTotal = inv.lines.fold<double>(0, (sum, l) => sum + l.total);
+
+  // الأعمدة بترتيب الورقة: الكمية، الصنف، سعر الفرد، الإجمالي.
+  return pw.Table(
+    border: grid,
+    // جدول pdf لا يدعم الاتجاه من اليمين لليسار؛ نعكس الترتيب في العربية.
+    columnWidths: {
+      for (final (i, w) in inOrder(const [1.4, 4.2, 1.6, 1.6]).indexed)
+        i: pw.FlexColumnWidth(w),
+    },
+    children: [
+      pw.TableRow(
+        decoration: const pw.BoxDecoration(color: _panelHead),
+        children: inOrder([
+          head(t.quantity),
+          head(t.item),
+          head(t.unitPrice),
+          head(t.lineTotal),
+        ]),
       ),
-    ),
+      for (final l in inv.lines)
+        pw.TableRow(
+          children: inOrder([
+            qtyCell(l, productOf(l.productId)?.unit ?? ''),
+            description(productOf(l.productId), l),
+            value(t.money(l.unitPrice)),
+            value(t.money(l.total), bold: true),
+          ]),
+        ),
+      pw.TableRow(
+        children: inOrder([
+          value(''),
+          value(t.total, bold: true),
+          value(''),
+          value(t.money(grandTotal), bold: true),
+        ]),
+      ),
+    ],
   );
 }
 
