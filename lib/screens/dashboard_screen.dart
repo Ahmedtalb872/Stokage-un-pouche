@@ -118,10 +118,185 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
+        const _ManageSection(),
+        const SizedBox(height: 20),
         _RecentSales(items: s.sales.take(8).toList()),
         const SizedBox(height: 20),
         _RecentTransactions(items: s.transactions.take(6).toList()),
       ],
+    );
+  }
+}
+
+/// إدارة المتجر: بطاقات بمربع أيقونة وعدد وسهم، تفتح كل صفحة بنقرة واحدة.
+class _ManageSection extends StatelessWidget {
+  const _ManageSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final go = ShellNav.maybeOf(context)?.go;
+    void open(int page) => go?.call(page);
+    final tiles = <_ManageTile>[
+      _ManageTile(
+        title: s.company.inventoryLabel,
+        subtitle: '${s.products.length} صنف',
+        icon: Icons.inventory_2_outlined,
+        color: AppColors.good,
+        onTap: () => open(ShellPage.inventory),
+      ),
+      _ManageTile(
+        title: 'سجل المبيعات',
+        subtitle: '${s.sales.length} عملية',
+        icon: Icons.point_of_sale_outlined,
+        color: AppColors.good,
+        onTap: () => open(ShellPage.sales),
+      ),
+      _ManageTile(
+        title: 'الفواتير',
+        subtitle: '${s.invoices.length} فاتورة',
+        icon: Icons.description_outlined,
+        color: AppColors.navyBlue,
+        onTap: () => open(ShellPage.invoices),
+      ),
+      _ManageTile(
+        title: 'دفتر الديون',
+        subtitle: '${s.debts.length} دين',
+        icon: Icons.account_balance_wallet_outlined,
+        color: AppColors.bad,
+        onTap: () => open(ShellPage.debts),
+      ),
+      _ManageTile(
+        title: 'الموردون',
+        subtitle: '${s.suppliers.length} مورد',
+        icon: Icons.local_shipping_outlined,
+        color: AppColors.warn,
+        onTap: () => open(ShellPage.debts),
+      ),
+      _ManageTile(
+        title: 'المعاملات',
+        subtitle: '${s.transactions.length} معاملة',
+        icon: Icons.receipt_long_outlined,
+        color: AppColors.navyBlue,
+        onTap: () => open(ShellPage.transactions),
+      ),
+      _ManageTile(
+        title: 'الشركاء',
+        subtitle: '${s.partners.length} شريك',
+        icon: Icons.handshake_outlined,
+        color: AppColors.navyBlue,
+        onTap: () => open(ShellPage.partners),
+      ),
+      _ManageTile(
+        title: 'العمال',
+        subtitle: '${s.workers.length} عامل',
+        icon: Icons.badge_outlined,
+        color: AppColors.warn,
+        onTap: () => open(ShellPage.workers),
+      ),
+      _ManageTile(
+        title: 'التقارير والأرباح',
+        subtitle: 'اضغط للعرض',
+        icon: Icons.bar_chart,
+        color: AppColors.good,
+        onTap: () => open(ShellPage.profits),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'إدارة المتجر',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, c) {
+            final cols = c.maxWidth > 760 ? 4 : 2;
+            const gap = 12.0;
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [for (final t in tiles) SizedBox(width: w, child: t)],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ManageTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _ManageTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
