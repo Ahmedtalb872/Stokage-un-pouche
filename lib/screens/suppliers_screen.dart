@@ -118,6 +118,7 @@ class SuppliersSection extends StatelessWidget {
               onTap: () => startDeal(context, sale: false, supplier: x),
             ),
           ],
+          onRowTap: (x) => showSupplierDetails(context, x.id),
           onEdit: (x) => showSupplierForm(context, existing: x),
           onDelete: (x) async {
             if (await confirmDelete(
