@@ -1333,9 +1333,6 @@ Future<void> showWarehouseForm(BuildContext context, {Warehouse? existing}) {
   final name = TextEditingController(text: existing?.name);
   final location = TextEditingController(text: existing?.location);
   final notes = TextEditingController(text: existing?.notes);
-  final capital = TextEditingController(
-    text: (existing?.capital ?? 0) == 0 ? '' : fmt.number(existing!.capital),
-  );
   final rent = TextEditingController(
     text: (existing?.monthlyRent ?? 0) == 0
         ? ''
@@ -1355,15 +1352,6 @@ Future<void> showWarehouseForm(BuildContext context, {Warehouse? existing}) {
       TextFormField(
         controller: location,
         decoration: const InputDecoration(labelText: 'الموقع / العنوان'),
-      ),
-      TextFormField(
-        controller: capital,
-        decoration: const InputDecoration(
-          labelText: 'رأس مال المخزن',
-          helperText: 'المبلغ المخصص لبضاعة هذا المخزن',
-        ),
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        validator: numberValidator(required: false),
       ),
       TextFormField(
         controller: rent,
@@ -1388,7 +1376,8 @@ Future<void> showWarehouseForm(BuildContext context, {Warehouse? existing}) {
         name: name.text.trim(),
         location: location.text.trim(),
         notes: notes.text.trim(),
-        capital: fmt.parseNumber(capital.text) ?? 0,
+        // رأس المال لم يعد يُدخل من النموذج؛ تبقى القيمة السابقة كما هي.
+        capital: existing?.capital ?? 0,
         monthlyRent: fmt.parseNumber(rent.text) ?? 0,
       ),
     ),
