@@ -18,9 +18,18 @@ void main() {
     await tester.pumpWidget(AlfakhamaApp(state: state));
     await tester.pumpAndSettle();
 
+    final errors = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = errors.add;
     await tester.tap(find.text('بيع جديد').first);
     await tester.pumpAndSettle();
+    FlutterError.onError = previous;
+    for (final e in errors) {
+      // ignore: avoid_print
+      print('SALE_ERROR ${e.exception}\n${e.stack}');
+    }
 
+    expect(errors, isEmpty);
     expect(tester.takeException(), isNull);
     expect(find.byType(InvoiceEditorPage), findsOneWidget);
   });
