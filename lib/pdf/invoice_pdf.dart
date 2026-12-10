@@ -556,26 +556,32 @@ pw.Widget _linesCard(
     ),
   );
 
-  /// الكمية الصافية، وتحتها خصم الكراتين إن وُجد.
+  /// الكمية الصافية، وتحتها خصم الكراتين والأكياس الزائدة إن وُجدا.
   pw.Widget qtyCell(InvoiceLine l, String unit) {
     final q = value('${fmt.number(l.netQty)} $unit');
-    if (!l.hasTare) return q;
+    if (!l.hasTare && !l.hasBagTare) return q;
     final (f, wUnit) = cartonWeightUnit(unit);
-    final note =
+    final notes = [
+      if (l.hasTare)
         '${t.cartonsLess}: ${fmt.number(l.cartons)} × '
-        '${fmt.number(l.cartonWeight * f)} $wUnit';
+            '${fmt.number(l.cartonWeight * f)} $wUnit',
+      if (l.hasBagTare)
+        'أكياس زائدة: ${fmt.number(l.bags)} × '
+            '${fmt.number(l.bagWeight * f)} $wUnit',
+    ];
     return pw.Column(
       children: [
         q,
-        pw.Padding(
-          padding: const pw.EdgeInsets.only(bottom: 8, left: 4, right: 4),
-          child: pw.Text(
-            note,
-            textAlign: pw.TextAlign.center,
-            textDirection: _dir(note),
-            style: const pw.TextStyle(fontSize: 8, color: _muted),
+        for (final note in notes)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 4, left: 4, right: 4),
+            child: pw.Text(
+              note,
+              textAlign: pw.TextAlign.center,
+              textDirection: _dir(note),
+              style: const pw.TextStyle(fontSize: 8, color: _muted),
+            ),
           ),
-        ),
       ],
     );
   }

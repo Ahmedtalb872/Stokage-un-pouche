@@ -37,6 +37,11 @@ class InvoiceLine {
   final double cartons;
   final double cartonWeight;
 
+  /// خصم الأكياس الزائدة (اختياري): عدد الأكياس ووزن الكيس الزائد الواحد
+  /// بوحدة الصنف، ويُخصم من الكمية كما تُخصم الكراتين.
+  final double bags;
+  final double bagWeight;
+
   const InvoiceLine({
     required this.productId,
     required this.qty,
@@ -45,14 +50,23 @@ class InvoiceLine {
     this.warehouseId,
     this.cartons = 0,
     this.cartonWeight = 0,
+    this.bags = 0,
+    this.bagWeight = 0,
   });
 
   /// وزن الكراتين المخصوم.
   double get tare => cartons * cartonWeight;
   bool get hasTare => tare > 0;
 
-  /// الكمية التي يُدفع ثمنها بعد خصم الكراتين.
-  double get netQty => (qty - tare) < 0 ? 0 : qty - tare;
+  /// وزن الأكياس الزائدة المخصوم.
+  double get bagTare => bags * bagWeight;
+  bool get hasBagTare => bagTare > 0;
+
+  /// الكمية التي يُدفع ثمنها بعد خصم الكراتين والأكياس.
+  double get netQty {
+    final net = qty - tare - bagTare;
+    return net < 0 ? 0 : net;
+  }
 
   double get total => netQty * unitPrice;
 
@@ -64,6 +78,8 @@ class InvoiceLine {
     if (warehouseId != null) 'warehouseId': warehouseId,
     if (cartons > 0) 'cartons': cartons,
     if (cartonWeight > 0) 'cartonWeight': cartonWeight,
+    if (bags > 0) 'bags': bags,
+    if (bagWeight > 0) 'bagWeight': bagWeight,
   };
 
   factory InvoiceLine.fromJson(Map<String, dynamic> j) => InvoiceLine(
@@ -74,6 +90,8 @@ class InvoiceLine {
     warehouseId: j['warehouseId'] as String?,
     cartons: (j['cartons'] as num?)?.toDouble() ?? 0,
     cartonWeight: (j['cartonWeight'] as num?)?.toDouble() ?? 0,
+    bags: (j['bags'] as num?)?.toDouble() ?? 0,
+    bagWeight: (j['bagWeight'] as num?)?.toDouble() ?? 0,
   );
 }
 

@@ -720,17 +720,27 @@ class _LineDraft {
   final TextEditingController cartons;
   final TextEditingController cartonWeight;
   bool showTare;
+
+  /// خصم الأكياس الزائدة (اختياري): عدد الأكياس، وحجم الكيس الزائد الواحد.
+  final TextEditingController bags;
+  final TextEditingController bagWeight;
+  bool showBags;
   _LineDraft(
     this.productId, {
     String qty = '',
     String price = '',
     String cartons = '',
     String cartonWeight = '',
+    String bags = '',
+    String bagWeight = '',
   }) : qty = TextEditingController(text: qty),
        price = TextEditingController(text: price),
        cartons = TextEditingController(text: cartons),
        cartonWeight = TextEditingController(text: cartonWeight),
-       showTare = cartons.isNotEmpty;
+       showTare = cartons.isNotEmpty,
+       bags = TextEditingController(text: bags),
+       bagWeight = TextEditingController(text: bagWeight),
+       showBags = bags.isNotEmpty;
 
   /// السطر كما سيُحفظ؛ [unit] وحدة الصنف لتحويل وزن الكرطون.
   InvoiceLine line(String unit) {
@@ -743,6 +753,8 @@ class _LineDraft {
       cartonWeight: showTare
           ? (fmt.parseNumber(cartonWeight.text) ?? 0) / f
           : 0,
+      bags: showBags ? fmt.parseNumber(bags.text) ?? 0 : 0,
+      bagWeight: showBags ? (fmt.parseNumber(bagWeight.text) ?? 0) / f : 0,
     );
   }
 
@@ -751,6 +763,8 @@ class _LineDraft {
     price.dispose();
     cartons.dispose();
     cartonWeight.dispose();
+    bags.dispose();
+    bagWeight.dispose();
   }
 }
 
@@ -823,6 +837,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
             price: fmt.number(l.unitPrice),
             cartons: l.hasTare ? fmt.number(l.cartons) : '',
             cartonWeight: l.hasTare ? fmt.number(l.cartonWeight * f) : '',
+            bags: l.hasBagTare ? fmt.number(l.bags) : '',
+            bagWeight: l.hasBagTare ? fmt.number(l.bagWeight * f) : '',
           ),
         );
       }
@@ -1240,81 +1256,184 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
     return Padding(
       key: ObjectKey(l),
       padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // السطر الأول: الصنف وحده في خانته.
+          Row(
+            children: [
+              ProductThumb(
+                product: product,
+                onTap: product == null
+                    ? null
+                    : () => uploadProductImage(context, product),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: l.productId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'الصنف ${i + 1}',
+                    helperText: _isSale
+                        ? 'المتاح: ${fmt.number(available)} ${product?.unit ?? ''}'
+                        : null,
+                  ),
+                  items: [
+                    for (final p in s.products)
+                      DropdownMenuItem(
+                        value: p.id,
+                        child: Text(p.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() {
+                    l.productId = v!;
+                    l.price.text = _defaultPrice(v);
+                  }),
+                ),
+              ),
+              IconButton(
+                tooltip: 'حذف السطر',
+                icon: Icon(
+                  Icons.remove_circle_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: () {
+                  setState(() => _lines.removeAt(i));
+                  // التخلص من وحدات التحكم بعد إزالة حقولها من الشجرة.
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => l.dispose(),
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // السطر الثاني: سعر الفرد والعدد والإجمالي وأزرار الخصم.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _priceField(l, product),
+              SizedBox(
+                width: 130,
+                child: TextFormField(
+                  controller: l.qty,
+                  decoration: InputDecoration(
+                    labelText: 'العدد',
+                    suffixText: product?.unit,
+                  ),
+                  keyboardType: decimal,
+                  validator: numberValidator(min: 0.001),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              SizedBox(
+                width: 120,
+                child: Text(
+                  fmt.money(l.line(product?.unit ?? '').total),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (!l.showTare)
+                TextButton.icon(
+                  onPressed: () => setState(() => l.showTare = true),
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: const Text('خصم وزن الكراتين'),
+                ),
+              if (!l.showBags)
+                TextButton.icon(
+                  onPressed: () => setState(() => l.showBags = true),
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                  label: const Text('خصم الأكياس الزائدة'),
+                ),
+            ],
+          ),
+          if (l.showTare)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _tareBox(l, product?.unit ?? '', decimal),
+            ),
+          if (l.showBags)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _bagBox(l, product?.unit ?? '', decimal),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// خصم الأكياس الزائدة (اختياري): حجم الكيس الزائد × عدد الأكياس، ويُخصم من الكمية.
+  Widget _bagBox(_LineDraft l, String unit, TextInputType decimal) {
+    final (_, wUnit) = cartonWeightUnit(unit);
+    final line = l.line(unit);
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5EFE4),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+      ),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          ProductThumb(
-            product: product,
-            onTap: product == null
-                ? null
-                : () => uploadProductImage(context, product),
-          ),
           SizedBox(
-            width: 220,
-            child: DropdownButtonFormField<String>(
-              initialValue: l.productId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'الصنف ${i + 1}',
-                helperText: _isSale
-                    ? 'المتاح: ${fmt.number(available)} ${product?.unit ?? ''}'
-                    : null,
-              ),
-              items: [
-                for (final p in s.products)
-                  DropdownMenuItem(
-                    value: p.id,
-                    child: Text(p.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) => setState(() {
-                l.productId = v!;
-                l.price.text = _defaultPrice(v);
-              }),
-            ),
-          ),
-          SizedBox(
-            width: 110,
+            width: 150,
             child: TextFormField(
-              controller: l.qty,
+              controller: l.bagWeight,
               decoration: InputDecoration(
-                labelText: 'الكمية',
-                suffixText: product?.unit,
+                labelText: 'حجم الكيس الزائد',
+                suffixText: wUnit,
+                filled: true,
+                fillColor: Colors.white,
               ),
               keyboardType: decimal,
-              validator: numberValidator(min: 0.001),
+              validator: numberValidator(required: false),
               onChanged: (_) => setState(() {}),
             ),
           ),
-          SizedBox(width: 170, child: _priceField(l, product)),
           SizedBox(
             width: 120,
-            child: Text(
-              fmt.money(l.line(product?.unit ?? '').total),
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            child: TextFormField(
+              controller: l.bags,
+              decoration: const InputDecoration(
+                labelText: 'عدد الأكياس',
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              keyboardType: decimal,
+              validator: numberValidator(required: false),
+              onChanged: (_) => setState(() {}),
             ),
           ),
-          if (!l.showTare)
-            TextButton.icon(
-              onPressed: () => setState(() => l.showTare = true),
-              icon: const Icon(Icons.inventory_2_outlined),
-              label: const Text('خصم وزن الكراتين'),
-            ),
           IconButton(
-            tooltip: 'حذف السطر',
-            icon: Icon(
-              Icons.remove_circle_outline,
-              color: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () {
-              setState(() => _lines.removeAt(i));
-              // التخلص من وحدات التحكم بعد إزالة حقولها من الشجرة.
-              WidgetsBinding.instance.addPostFrameCallback((_) => l.dispose());
-            },
+            tooltip: 'إلغاء خصم الأكياس',
+            icon: Icon(Icons.close, color: cs.error),
+            onPressed: () => setState(() {
+              l.showBags = false;
+              l.bags.clear();
+              l.bagWeight.clear();
+            }),
           ),
-          if (l.showTare) _tareBox(l, product?.unit ?? '', decimal),
+          SizedBox(
+            width: double.infinity,
+            child: Text(
+              line.hasBagTare
+                  ? 'يُخصم ${fmt.number(line.bagTare)} $unit من الأكياس • الصافي '
+                        '${fmt.number(line.netQty)} $unit'
+                  : 'اكتب حجم الكيس الزائد وعدد الأكياس ليُخصم من الكمية',
+              style: TextStyle(
+                color: line.hasBagTare ? AppColors.brand : cs.onSurfaceVariant,
+                fontWeight: line.hasBagTare ? FontWeight.bold : null,
+              ),
+            ),
+          ),
         ],
       ),
     );
