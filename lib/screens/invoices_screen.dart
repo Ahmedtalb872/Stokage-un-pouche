@@ -431,7 +431,8 @@ Future<void> openInvoiceEditor(
     await showWarehouseForm(context);
     if (!context.mounted || s.warehouses.isEmpty) return;
   }
-  if (s.products.isEmpty) {
+  // البيع يفتح الفاتورة مباشرة؛ نموذج الصنف (فيه سعر الشراء) يُفتح للشراء فقط.
+  if (s.products.isEmpty && type == InvoiceType.purchase) {
     _hint(context, 'أضف الصنف (مثل: تمر) وسعره، ثم تُفتح الفاتورة');
     await showProductForm(context);
     if (!context.mounted || s.products.isEmpty) return;
