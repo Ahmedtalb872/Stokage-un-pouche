@@ -189,10 +189,7 @@ void main() {
         find.widgetWithText(TextFormField, 'من أخذ العارية'),
         'سيدي',
       );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'الكمية'),
-        '20',
-      );
+      await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '20');
       await tester.tap(find.text('حفظ'));
       await tester.pumpAndSettle();
       expect(state.stockOf('p', warehouseId: 'w'), 30);
@@ -238,7 +235,7 @@ void main() {
         find.widgetWithText(TextFormField, 'من أعطانا العارية'),
         'أحمد',
       );
-      await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '5');
+      await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '5');
       await tester.tap(find.text('إضافة صنف'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('أ').last);
@@ -246,7 +243,7 @@ void main() {
       await tester.tap(find.text('ب').last);
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'الكمية').last,
+        find.widgetWithText(TextFormField, 'العدد').last,
         '7',
       );
       await tester.tap(find.text('حفظ'));
@@ -543,7 +540,7 @@ void main() {
     await tester.tap(find.text('حركة جديدة'));
     await tester.pumpAndSettle();
     // النوع الافتراضي "وارد - شراء" والسعر مملوء تلقائياً من سعر الشراء.
-    await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '5');
+    await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '5');
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
@@ -573,7 +570,7 @@ void main() {
       find.widgetWithText(TextFormField, 'العميل'),
       'عميل خاص',
     );
-    await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '1');
+    await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '1');
     final price = find.widgetWithText(TextFormField, 'سعر الفرد');
     expect(find.text('السعر المسجل'), findsOneWidget);
 
@@ -631,7 +628,7 @@ void main() {
       find.widgetWithText(TextFormField, 'العميل'),
       'عميل تجريبي',
     );
-    await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '2');
+    await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '2');
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsWidgets);
     expect(
@@ -665,7 +662,7 @@ void main() {
     await tester.tap(find.text('فاتورة بيع جديدة'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '2');
+    await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '2');
     await tester.tap(find.text('دين'));
     await tester.pumpAndSettle();
     // الدين يحتاج اسم العميل.
