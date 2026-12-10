@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/debt.dart';
+import '../models/invoice.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
 import '../widgets/data_table_card.dart';
+import 'business_actions.dart';
 import 'suppliers_screen.dart';
 
 /// الديون: ما لنا عند الزبائن وما علينا للموردين، مع التسديدات.
@@ -20,15 +22,28 @@ class DebtsScreen extends StatefulWidget {
 
 class _DebtsScreenState extends State<DebtsScreen> {
   DebtDirection? _direction;
+  String _query = '';
+  bool _invoicesTab = false;
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final now = DateTime.now();
-    final overdue = s.overdueDebts(now);
+    final q = _query.trim();
     final items = s.debts
         .where((d) => _direction == null || d.direction == _direction)
+        .where(
+          (d) => q.isEmpty || d.personName.contains(q) || d.phone.contains(q),
+        )
         .toList();
+    // فواتير البيع التي بقي على أصحابها مبلغ.
+    final owed = [
+      for (final i in s.invoices)
+        if (i.type == InvoiceType.sale &&
+            (s.debtForInvoice(i.id)?.remaining ?? 0) > 0 &&
+            (q.isEmpty || i.partyName.contains(q) || i.number.contains(q)))
+          i,
+    ];
 
     return ListView(
       padding: pagePadding,
@@ -37,110 +52,263 @@ class _DebtsScreenState extends State<DebtsScreen> {
           title: 'الديون',
           icon: Icons.account_balance_wallet_outlined,
           subtitle: 'ما لك عند الآخرين وما عليك لهم، مع كل تسديد',
-          actionLabel: 'دين جديد',
-          onAction: () => showDebtForm(context),
         ),
-        StatGrid(
+        const SizedBox(height: 8),
+        // بطاقتان: علينا (بيضاء) ولنا (كحلية). الضغط يعرض ما يخصها في الجدول.
+        Row(
           children: [
-            // الضغط على البطاقة يعرض في الجدول ما يخصها فقط.
-            StatCard(
-              label: 'لنا عند الآخرين',
-              value: fmt.money(s.debtsRemaining(DebtDirection.theyOwe)),
-              icon: Icons.call_received,
-              colors: AppColors.income,
-              onTap: () => setState(() => _direction = DebtDirection.theyOwe),
-            ),
-            StatCard(
-              label: 'علينا للآخرين',
-              value: fmt.money(s.debtsRemaining(DebtDirection.weOwe)),
-              icon: Icons.call_made,
-              colors: AppColors.expense,
-              onTap: () => setState(() => _direction = DebtDirection.weOwe),
-            ),
-            StatCard(
-              label: 'ديون متأخرة',
-              value: '$overdue',
-              icon: Icons.schedule,
-              colors: overdue == 0 ? AppColors.ok : AppColors.loss,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        SegmentedButton<DebtDirection?>(
-          segments: const [
-            ButtonSegment(value: null, label: Text('الكل')),
-            ButtonSegment(value: DebtDirection.theyOwe, label: Text('لنا')),
-            ButtonSegment(value: DebtDirection.weOwe, label: Text('علينا')),
-          ],
-          selected: {_direction},
-          onSelectionChanged: (v) => setState(() => _direction = v.first),
-        ),
-        const SizedBox(height: 12),
-        DataTableCard<Debt>(
-          columns: const [
-            'الاسم',
-            'النوع',
-            'الهاتف',
-            'المبلغ',
-            'المسدَّد',
-            'المتبقي',
-            'الاستحقاق',
-            'الحالة',
-          ],
-          items: items,
-          emptyMessage: 'لا توجد ديون مسجلة',
-          cells: (d) => [
-            Text(
-              d.personName,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              d.direction.label,
-              style: TextStyle(
-                color: d.direction == DebtDirection.theyOwe
-                    ? AppColors.income.last
-                    : AppColors.expense.last,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: _DebtTotal(
+                label: 'علينا للموردين',
+                value: s.debtsRemaining(DebtDirection.weOwe),
+                icon: Icons.local_shipping_outlined,
+                onTap: () => setState(() {
+                  _direction = DebtDirection.weOwe;
+                  _invoicesTab = false;
+                }),
               ),
             ),
-            Text(d.phone, textDirection: TextDirection.ltr),
-            Text(fmt.money(d.amount)),
-            Text(fmt.money(d.paid)),
-            Text(
-              fmt.money(d.remaining),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(d.dueDate == null ? '-' : fmt.date(d.dueDate!)),
-            _DebtStatus(debt: d, now: now),
-          ],
-          extraActions: (d) => [
-            TableAction(
-              tooltip: 'كشف الدين والدفعات',
-              icon: Icons.account_balance_outlined,
-              color: const Color(0xFF274C86),
-              onTap: () => showDebtStatement(context, d.id),
-            ),
-            TableAction(
-              tooltip: 'تسجيل تسديد',
-              icon: Icons.payments_outlined,
-              color: AppColors.income.last,
-              onTap: d.isSettled ? null : () => showDebtPaymentForm(context, d),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _DebtTotal(
+                label: 'لنا عند الزبناء',
+                value: s.debtsRemaining(DebtDirection.theyOwe),
+                icon: Icons.groups_outlined,
+                dark: true,
+                onTap: () => setState(() {
+                  _direction = DebtDirection.theyOwe;
+                  _invoicesTab = false;
+                }),
+              ),
             ),
           ],
-          onEdit: (d) => showDebtForm(context, existing: d),
-          onDelete: (d) async {
-            if (await confirmDelete(context, 'دين ${d.personName}')) {
-              try {
-                await s.deleteDebt(d.id);
-              } on StateError catch (e) {
-                if (context.mounted) _snack(context, e.message);
-              }
-            }
-          },
         ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          onPressed: () => startDeal(context, sale: true),
+          icon: const Icon(Icons.add_shopping_cart),
+          label: const Text('فاتورة بيع'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.good,
+            minimumSize: const Size.fromHeight(52),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: OutlinedButton.icon(
+            onPressed: () => showDebtForm(context),
+            icon: const Icon(Icons.person_add_alt_1),
+            label: const Text('فتح حساب'),
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _invoicesTab ? 'الفواتير المستحقة' : 'الحسابات',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('الحسابات')),
+                ButtonSegment(value: true, label: Text('الفواتير')),
+              ],
+              selected: {_invoicesTab},
+              onSelectionChanged: (v) => setState(() => _invoicesTab = v.first),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          onChanged: (v) => setState(() => _query = v),
+          decoration: const InputDecoration(
+            hintText: 'بحث بالاسم أو الهاتف أو رقم الفاتورة',
+            prefixIcon: Icon(Icons.search),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_invoicesTab)
+          DataTableCard<Invoice>(
+            columns: const ['الفاتورة', 'الزبون', 'التاريخ', 'المتبقي'],
+            items: owed,
+            emptyMessage: 'لا توجد فواتير مستحقة',
+            cells: (i) => [
+              Text(
+                i.number,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(i.partyName.isEmpty ? '-' : i.partyName),
+              Text(fmt.date(i.date)),
+              Text(
+                fmt.money(s.debtForInvoice(i.id)?.remaining ?? 0),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+            extraActions: (i) {
+              final d = s.debtForInvoice(i.id);
+              return [
+                if (d != null)
+                  TableAction(
+                    tooltip: 'تسجيل تسديد',
+                    icon: Icons.payments_outlined,
+                    color: AppColors.income.last,
+                    onTap: () => showDebtPaymentForm(context, d),
+                  ),
+              ];
+            },
+          )
+        else ...[
+          SegmentedButton<DebtDirection?>(
+            segments: const [
+              ButtonSegment(value: null, label: Text('الكل')),
+              ButtonSegment(value: DebtDirection.theyOwe, label: Text('لنا')),
+              ButtonSegment(value: DebtDirection.weOwe, label: Text('علينا')),
+            ],
+            selected: {_direction},
+            onSelectionChanged: (v) => setState(() => _direction = v.first),
+          ),
+          const SizedBox(height: 12),
+          DataTableCard<Debt>(
+            columns: const [
+              'الاسم',
+              'النوع',
+              'الهاتف',
+              'المبلغ',
+              'المسدَّد',
+              'المتبقي',
+              'الاستحقاق',
+              'الحالة',
+            ],
+            items: items,
+            emptyMessage: 'لا توجد ديون مسجلة',
+            cells: (d) => [
+              Text(
+                d.personName,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                d.direction.label,
+                style: TextStyle(
+                  color: d.direction == DebtDirection.theyOwe
+                      ? AppColors.income.last
+                      : AppColors.expense.last,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(d.phone, textDirection: TextDirection.ltr),
+              Text(fmt.money(d.amount)),
+              Text(fmt.money(d.paid)),
+              Text(
+                fmt.money(d.remaining),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(d.dueDate == null ? '-' : fmt.date(d.dueDate!)),
+              _DebtStatus(debt: d, now: now),
+            ],
+            extraActions: (d) => [
+              TableAction(
+                tooltip: 'كشف الدين والدفعات',
+                icon: Icons.account_balance_outlined,
+                color: AppColors.brand,
+                onTap: () => showDebtStatement(context, d.id),
+              ),
+              TableAction(
+                tooltip: 'تسجيل تسديد',
+                icon: Icons.payments_outlined,
+                color: AppColors.income.last,
+                onTap: d.isSettled
+                    ? null
+                    : () => showDebtPaymentForm(context, d),
+              ),
+            ],
+            onEdit: (d) => showDebtForm(context, existing: d),
+            onDelete: (d) async {
+              if (await confirmDelete(context, 'دين ${d.personName}')) {
+                try {
+                  await s.deleteDebt(d.id);
+                } on StateError catch (e) {
+                  if (context.mounted) _snack(context, e.message);
+                }
+              }
+            },
+          ),
+        ],
         const SizedBox(height: 28),
         const SuppliersSection(),
       ],
+    );
+  }
+}
+
+/// بطاقة إجمالي دين: بيضاء، أو كحلية (الشركة) عند [dark].
+class _DebtTotal extends StatelessWidget {
+  final String label;
+  final double value;
+  final IconData icon;
+  final bool dark;
+  final VoidCallback onTap;
+  const _DebtTotal({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+    this.dark = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = dark ? Colors.white : AppColors.brand;
+    return Material(
+      color: dark ? AppColors.brand : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.brand.withValues(alpha: 0.12)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: fg,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Icon(icon, color: fg, size: 20),
+                ],
+              ),
+              const SizedBox(height: 12),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  fmt.money(value),
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
