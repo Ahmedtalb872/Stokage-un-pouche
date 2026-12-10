@@ -859,6 +859,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   }
 
   void _addLine() {
+    // بلا أصناف لا يوجد بند يُضاف؛ تبقى الفاتورة فارغة حتى يُضاف الصنف.
+    if (s.products.isEmpty) return;
     final id = s.products.first.id;
     setState(() => _lines.add(_LineDraft(id, price: _defaultPrice(id))));
   }
