@@ -540,7 +540,7 @@ void main() {
     await tester.tap(find.text('حركة جديدة'));
     await tester.pumpAndSettle();
     // النوع الافتراضي "وارد - شراء" والسعر مملوء تلقائياً من سعر الشراء.
-    await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '5');
+    await tester.enterText(find.widgetWithText(TextFormField, 'الكمية'), '5');
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
