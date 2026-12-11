@@ -35,7 +35,7 @@ class DriveRemoteStore implements RemoteStore {
           'spaces': 'appDataFolder',
           'fields': 'nextPageToken,files(id,name)',
           'pageSize': '1000',
-          if (pageToken != null) 'pageToken': pageToken,
+          'pageToken': ?pageToken,
         },
       );
       final body = _decode(await http.get(uri, headers: _auth));

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 /// يطلب رمز وصول Google Drive من نافذة Google. [silent] يحاول بلا نافذة
 /// (لمن وافق من قبل). يُرجع الرمز، أو null إذا رفض المستخدم أو تعذّر الطلب.

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:alfakhama/data/storage.dart';
 import 'package:alfakhama/data/synced_storage.dart';
 import 'package:alfakhama/models/models.dart';
-import 'package:alfakhama/data/cloud.dart';
 import 'package:alfakhama/state/app_state.dart';
 
 /// قاعدة بيانات وهمية يمكن قطع الاتصال بها.

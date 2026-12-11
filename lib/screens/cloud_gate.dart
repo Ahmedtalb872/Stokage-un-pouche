@@ -5,6 +5,7 @@ import '../data/drive_store.dart';
 import '../data/storage.dart';
 import '../data/synced_storage.dart';
 import '../main.dart';
+import '../models/invoice.dart';
 import '../state/app_state.dart';
 import '../widgets/brand.dart';
 
