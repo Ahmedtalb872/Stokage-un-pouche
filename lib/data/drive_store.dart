@@ -16,14 +16,30 @@ class DriveRemoteStore implements RemoteStore {
   static const _files = 'https://www.googleapis.com/drive/v3/files';
   static const _upload = 'https://www.googleapis.com/upload/drive/v3/files';
 
-  final String token;
+  /// رمز الوصول الحالي؛ يتجدد تلقائياً عبر [refreshToken] عند انتهائه.
+  String token;
+
+  /// يُرجع رمزاً جديداً بلا نافذة، أو null إذا تعذّر.
+  final Future<String?> Function()? refreshToken;
 
   /// معرّف ملف Drive لكل مفتاح، يُملأ عند القراءة ويُحدَّث عند الإنشاء.
   final Map<String, String> _ids = {};
 
-  DriveRemoteStore(this.token);
+  DriveRemoteStore(this.token, {this.refreshToken});
 
   Map<String, String> get _auth => {'Authorization': 'Bearer $token'};
+
+  /// يرسل الطلب، فإن رُفض بسبب انتهاء الدخول يجدد الرمز ويعيد المحاولة مرة واحدة.
+  Future<http.Response> _send(
+    Future<http.Response> Function(Map<String, String> headers) send,
+  ) async {
+    final r = await send(_auth);
+    if (r.statusCode != 401 || refreshToken == null) return r;
+    final fresh = await refreshToken!();
+    if (fresh == null) return r;
+    token = fresh;
+    return send(_auth);
+  }
 
   @override
   Future<Map<String, List<Map<String, dynamic>>>> fetchAll() async {
@@ -38,7 +54,7 @@ class DriveRemoteStore implements RemoteStore {
           'pageToken': ?pageToken,
         },
       );
-      final body = _decode(await http.get(uri, headers: _auth));
+      final body = _decode(await _send((h) => http.get(uri, headers: h)));
       for (final f in (body['files'] as List? ?? const [])) {
         final name = (f as Map)['name'] as String;
         if (!name.endsWith('.json')) continue;
@@ -49,9 +65,9 @@ class DriveRemoteStore implements RemoteStore {
 
     final out = <String, List<Map<String, dynamic>>>{};
     for (final entry in _ids.entries) {
-      final r = await http.get(
-        Uri.parse('$_files/${entry.value}?alt=media'),
-        headers: _auth,
+      final r = await _send(
+        (h) =>
+            http.get(Uri.parse('$_files/${entry.value}?alt=media'), headers: h),
       );
       _check(r);
       out[entry.key] = (jsonDecode(utf8.decode(r.bodyBytes)) as List)
@@ -66,10 +82,12 @@ class DriveRemoteStore implements RemoteStore {
     final id = _ids[key];
     if (id != null) {
       _check(
-        await http.patch(
-          Uri.parse('$_upload/$id?uploadType=media'),
-          headers: {..._auth, 'Content-Type': 'application/json'},
-          body: content,
+        await _send(
+          (h) => http.patch(
+            Uri.parse('$_upload/$id?uploadType=media'),
+            headers: {...h, 'Content-Type': 'application/json'},
+            body: content,
+          ),
         ),
       );
       return;
@@ -90,13 +108,15 @@ class DriveRemoteStore implements RemoteStore {
       jsonEncode(items),
       '--$boundary--',
     ].join('\r\n');
-    final r = await http.post(
-      Uri.parse('$_upload?uploadType=multipart&fields=id'),
-      headers: {
-        ..._auth,
-        'Content-Type': 'multipart/related; boundary=$boundary',
-      },
-      body: utf8.encode(body),
+    final r = await _send(
+      (h) => http.post(
+        Uri.parse('$_upload?uploadType=multipart&fields=id'),
+        headers: {
+          ...h,
+          'Content-Type': 'multipart/related; boundary=$boundary',
+        },
+        body: utf8.encode(body),
+      ),
     );
     _check(r);
     _ids[key] = _decode(r)['id'] as String;

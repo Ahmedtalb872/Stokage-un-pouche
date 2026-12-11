@@ -29,29 +29,39 @@ String? cloudAccountEmail;
 /// عامل المخزون يرى المخزون فقط. كل حساب Google يملك بياناته، فلا يُفعَّل تلقائياً.
 bool isStockWorker = false;
 
-/// حساب الدخول: رمز الوصول للدرايف والبريد.
+/// حساب الدخول: رمز الوصول للدرايف والبريد وموعد انتهاء الرمز.
 class DriveAccount {
   final String token;
   final String email;
-  const DriveAccount(this.token, this.email);
+  final DateTime expiresAt;
+  const DriveAccount(this.token, this.email, this.expiresAt);
+
+  /// ما زال الرمز صالحاً لفترة كافية للعمل.
+  bool get valid =>
+      expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)));
 }
 
 /// يدخل بحساب Google ويطلب صلاحية Google Drive. يُرجع null عند الرفض أو عدم الاتصال.
 Future<DriveAccount?> signInWithGoogle({bool silent = false}) async {
   try {
-    final token = await requestGoogleToken(
+    final granted = await requestGoogleToken(
       clientId: googleClientId,
       scope: _driveScopes,
       silent: silent,
     );
-    if (token == null) return null;
+    if (granted == null) return null;
     final r = await http.get(
       Uri.parse('https://www.googleapis.com/oauth2/v3/userinfo'),
-      headers: {'Authorization': 'Bearer $token'},
+      headers: {'Authorization': 'Bearer ${granted.token}'},
     );
     if (r.statusCode != 200) return null;
     final email = (jsonDecode(r.body) as Map)['email'];
-    return email is String ? DriveAccount(token, email) : null;
+    if (email is! String) return null;
+    return DriveAccount(
+      granted.token,
+      email,
+      DateTime.now().add(Duration(seconds: granted.expiresIn)),
+    );
   } catch (_) {
     return null;
   }

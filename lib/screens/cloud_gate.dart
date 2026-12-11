@@ -44,7 +44,8 @@ class _CloudGateState extends State<CloudGate> {
 
   Future<Storage> get _local => openLocalStorage();
 
-  /// إذا سبق الدخول على هذا الجهاز نحاول الدخول بلا نافذة؛ وإلا نعرض شاشة الدخول.
+  /// الجلسة المحفوظة على الجهاز تُستعمل مباشرة ما دام رمزها صالحاً. إذا انتهى
+  /// نجدده بلا نافذة؛ وإذا تعذّر ذلك نعرض شاشة الدخول.
   Future<void> _start() async {
     final saved = await (await _local).readList(_savedKey);
     if (saved.isEmpty) {
@@ -52,7 +53,20 @@ class _CloudGateState extends State<CloudGate> {
       return;
     }
     setState(() => _stage = _Stage.loading);
-    final account = await signInWithGoogle(silent: true);
+    final last = saved.first;
+    final token = last['token'] as String?;
+    final email = last['email'] as String?;
+    final exp = last['exp'] as int?;
+    DriveAccount? account;
+    if (token != null && email != null && exp != null) {
+      final stored = DriveAccount(
+        token,
+        email,
+        DateTime.fromMillisecondsSinceEpoch(exp),
+      );
+      if (stored.valid) account = stored;
+    }
+    account ??= await _renew();
     if (!mounted) return;
     if (account == null) {
       setState(() {
@@ -62,6 +76,23 @@ class _CloudGateState extends State<CloudGate> {
       return;
     }
     await _open(account);
+  }
+
+  /// تجديد الرمز بلا نافذة، ويُحفظ الجديد على الجهاز.
+  Future<DriveAccount?> _renew() async {
+    final account = await signInWithGoogle(silent: true);
+    if (account != null) await _remember(account);
+    return account;
+  }
+
+  Future<void> _remember(DriveAccount account) async {
+    await (await _local).writeList(_savedKey, [
+      {
+        'email': account.email,
+        'token': account.token,
+        'exp': account.expiresAt.millisecondsSinceEpoch,
+      },
+    ]);
   }
 
   /// يُرجع رسالة خطأ، أو null عند نجاح الدخول.
@@ -80,12 +111,16 @@ class _CloudGateState extends State<CloudGate> {
   }
 
   Future<void> _open(DriveAccount account) async {
-    await (await _local).writeList(_savedKey, [
-      {'email': account.email},
-    ]);
+    await _remember(account);
     final storage = SyncedStorage(
       local: await _local,
-      remote: DriveRemoteStore(account.token),
+      remote: DriveRemoteStore(
+        account.token,
+        refreshToken: () async {
+          final fresh = await _renew();
+          return fresh?.token;
+        },
+      ),
     );
     await storage.init(AppState.storageKeys);
     cloudAccountEmail = account.email;
