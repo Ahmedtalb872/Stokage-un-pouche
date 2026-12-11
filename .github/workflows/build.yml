@@ -120,8 +120,7 @@ jobs:
         run: |
           flutter pub get
           flutter build web --release \
-            --base-href "/${{ github.event.repository.name }}/" \
-            --dart-define=SUPABASE_URL=
+            --base-href "/${{ github.event.repository.name }}/"
           # معاينة على GitHub Pages: نسخة محلية فارغة بدون تسجيل دخول.
           # رقم نسخة في روابط الملفات حتى يحمّل المتصفح النسخة الجديدة فوراً.
           python3 tool/cache_bust.py build/web "${GITHUB_SHA::8}"

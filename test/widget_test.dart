@@ -260,8 +260,8 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    cloudLogin = const CloudLogin('w', 'p', CloudLogin.stockRole);
-    addTearDown(() => cloudLogin = null);
+    isStockWorker = true;
+    addTearDown(() => isStockWorker = false);
 
     final state = AppState(MemoryStorage());
     await state.load();

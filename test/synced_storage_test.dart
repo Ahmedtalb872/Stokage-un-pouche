@@ -149,17 +149,4 @@ void main() {
     await s.flush();
     expect(remote.rows['workers']!.single['name'], 'عمر');
   });
-
-  test('saved logins round-trip and reject bad data', () {
-    final l = CloudLogin.fromJson(const CloudLogin('admin', 'x').toJson())!;
-    expect((l.username, l.password), ('admin', 'x'));
-    expect(l.params, {'p_user': 'admin', 'p_pass': 'x'});
-    expect(CloudLogin.fromJson(const {'u': 1}), isNull);
-  });
-
-  test('login fields ignore keyboard digits, spaces and case', () {
-    expect(cleanCredential(' ٢٠٣٠٤٠٥٠ '), '20304050');
-    expect(cleanCredential('۱۲۳'), '123');
-    expect(cleanUsername(' Med '), 'med');
-  });
 }

@@ -5,7 +5,6 @@ import '../data/cloud.dart';
 import '../models/invoice.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
-import 'accounts_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -34,34 +33,6 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => _editCompany(context, s),
           ),
         ),
-        if (cloudLogin case final login? when !isStockWorker) ...[
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.lock_reset_outlined),
-              title: const Text('اسم المستخدم وكلمة المرور'),
-              subtitle: Text('حساب الدخول: ${login.username}'),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => _changeLogin(context, login.username),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('حسابات العمال'),
-              subtitle: const Text('حساب دخول لعامل المخزون يرى المخزون فقط'),
-              trailing: const Icon(Icons.chevron_left),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      AccountsScreen(users: CloudUsers(cloudClient, login)),
-                ),
-              ),
-            ),
-          ),
-        ],
         const SizedBox(height: 12),
         Card(
           child: Column(
@@ -241,104 +212,3 @@ Future<void> _editCompany(BuildContext context, AppState s) {
 }
 
 /// تغيير اسم المستخدم وكلمة المرور للحساب الداخل (تُحفظ في قاعدة البيانات).
-Future<void> _changeLogin(BuildContext context, String username) {
-  final key = GlobalKey<FormState>();
-  final current = TextEditingController();
-  final user = TextEditingController(text: username);
-  final next = TextEditingController();
-  final confirm = TextEditingController();
-  String? error;
-  return showDialog(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setState) => AlertDialog(
-        title: const Text('اسم المستخدم وكلمة المرور'),
-        content: SizedBox(
-          width: 420,
-          child: Form(
-            key: key,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: current,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'كلمة المرور الحالية',
-                  ),
-                  validator: requiredText,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: user,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم المستخدم الجديد',
-                  ),
-                  validator: requiredText,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: next,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'كلمة المرور الجديدة',
-                    helperText: '4 أحرف أو أرقام على الأقل',
-                  ),
-                  validator: (v) => cleanCredential(v ?? '').length < 4
-                      ? '4 أحرف أو أرقام على الأقل'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: confirm,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'أعد كتابة كلمة المرور الجديدة',
-                  ),
-                  validator: (v) =>
-                      cleanCredential(v ?? '') != cleanCredential(next.text)
-                      ? 'كلمتا المرور غير متطابقتين'
-                      : null,
-                ),
-                if (error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    error!,
-                    style: TextStyle(color: Theme.of(c).colorScheme.error),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (!key.currentState!.validate()) return;
-              final change = cloudChangeLogin;
-              final result = change == null
-                  ? 'سجّل الدخول أولاً'
-                  : await change(current.text, user.text, next.text);
-              if (!c.mounted) return;
-              if (result != null) {
-                setState(() => error = result);
-                return;
-              }
-              Navigator.pop(c);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('تم الحفظ؛ ادخل بها في المرة القادمة'),
-                ),
-              );
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
-    ),
-  );
-}

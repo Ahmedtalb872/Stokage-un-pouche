@@ -219,7 +219,7 @@ class _StockWorkerShell extends StatelessWidget {
       actions: [
         Center(
           child: Text(
-            cloudLogin?.username ?? '',
+            cloudAccountEmail ?? '',
             style: const TextStyle(color: Colors.white70),
           ),
         ),
