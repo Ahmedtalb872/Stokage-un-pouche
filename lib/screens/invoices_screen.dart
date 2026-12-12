@@ -877,8 +877,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   void _addLine() {
     // بلا أصناف لا يوجد بند يُضاف؛ تبقى الفاتورة فارغة حتى يُضاف الصنف.
     if (s.products.isEmpty) return;
-    final id = s.products.first.id;
-    setState(() => _lines.add(_LineDraft(id, price: _defaultPrice(id))));
+    // البائع يختار الصنف ويكتب السعر والعدد بنفسه؛ لا تُعبّأ قيم تلقائية.
+    setState(() => _lines.add(_LineDraft('')));
   }
 
   Invoice _draft() {
@@ -913,6 +913,10 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
   Future<void> _save() async {
     if (_lines.isEmpty) {
       _snack('أضف صنفاً واحداً على الأقل');
+      return;
+    }
+    if (_lines.any((l) => l.productId.isEmpty)) {
+      _snack('اختر الصنف في كل سطر');
       return;
     }
     if (!_form.currentState!.validate()) return;
@@ -1271,7 +1275,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  initialValue: l.productId,
+                  initialValue: l.productId.isEmpty ? null : l.productId,
+                  hint: const Text('اختر الصنف'),
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'الصنف ${i + 1}',
@@ -1288,7 +1293,8 @@ class _InvoiceEditorPageState extends State<InvoiceEditorPage> {
                   ],
                   onChanged: (v) => setState(() {
                     l.productId = v!;
-                    l.price.text = _defaultPrice(v);
+                    // في البيع يكتب البائع السعر بنفسه.
+                    if (!_isSale) l.price.text = _defaultPrice(v);
                   }),
                 ),
               ),

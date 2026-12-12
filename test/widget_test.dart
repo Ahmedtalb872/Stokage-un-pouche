@@ -14,6 +14,19 @@ import 'product_image_test.dart' show pngOf;
 
 import 'package:alfakhama/state/app_state.dart';
 
+/// يختار البائع الصنف في سطر البيع الأول، لأن السطر لا يُعبّأ تلقائياً.
+Future<void> pickSaleItem(WidgetTester tester, String name) async {
+  await tester.tap(
+    find.ancestor(
+      of: find.text('الصنف 1'),
+      matching: find.byType(DropdownButtonFormField<String>),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final size in [const Size(1400, 900), const Size(400, 800)]) {
     testWidgets('app renders and navigates with demo data at $size', (
@@ -570,8 +583,11 @@ void main() {
       find.widgetWithText(TextFormField, 'العميل'),
       'عميل خاص',
     );
+    await pickSaleItem(tester, product.name);
     await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '1');
     final price = find.widgetWithText(TextFormField, 'سعر الفرد');
+    await tester.enterText(price, fmt.number(product.salePrice));
+    await tester.pumpAndSettle();
     expect(find.text('السعر المسجل'), findsOneWidget);
 
     // تخفيض للعميل يظهر تحت السعر، وزر الإرجاع يعيد السعر المسجل.
@@ -628,6 +644,11 @@ void main() {
       find.widgetWithText(TextFormField, 'العميل'),
       'عميل تجريبي',
     );
+    await pickSaleItem(tester, state.products.first.name);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'سعر الفرد'),
+      fmt.number(state.products.first.salePrice),
+    );
     await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '2');
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsWidgets);
@@ -662,6 +683,11 @@ void main() {
     await tester.tap(find.text('فاتورة بيع جديدة'));
     await tester.pumpAndSettle();
 
+    await pickSaleItem(tester, state.products.first.name);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'سعر الفرد'),
+      fmt.number(state.products.first.salePrice),
+    );
     await tester.enterText(find.widgetWithText(TextFormField, 'العدد'), '2');
     await tester.tap(find.text('دين'));
     await tester.pumpAndSettle();
