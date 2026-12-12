@@ -1,0 +1,750 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/debt.dart';
+import '../models/invoice.dart';
+import '../models/models.dart';
+import '../models/sale_entry.dart';
+import '../state/app_state.dart';
+import '../theme/app_colors.dart';
+import '../utils/format.dart' as fmt;
+import '../widgets/brand.dart';
+import '../widgets/common.dart';
+import '../widgets/data_table_card.dart';
+import '../widgets/shell_nav.dart';
+import 'business_actions.dart';
+import 'daily_screens.dart';
+import 'invoices_screen.dart';
+import 'sales_log_screen.dart';
+
+/// الصفحة الرئيسية: ترحيب، اختصارات سريعة، ثلاثة أرقام، وآخر المعاملات.
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final month = Period.month(DateTime.now());
+    final sales = s.transactions
+        .where((t) => t.category == TxCategory.sales && month.contains(t.date))
+        .fold<double>(0, (a, t) => a + t.amount);
+    final profit = s
+        .profitEntries(month)
+        .fold<double>(0, (a, e) => a + e.sale - e.cost);
+
+    return ListView(
+      padding: pagePadding,
+      children: [
+        const _Welcome(),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAction(
+                title: 'شراء جديد',
+                subtitle: 'اختر المخزن ثم أضف البضاعة',
+                icon: Icons.inventory_2,
+                color: const Color(0xFF8A5A00),
+                onTap: () => startDeal(context, sale: false),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickAction(
+                title: 'بيع جديد',
+                subtitle: 'فاتورة بيع للزبون',
+                icon: Icons.add_shopping_cart,
+                color: const Color(0xFF00704A),
+                onTap: () => startDeal(context, sale: true),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _Grid(
+          children: [
+            _Total(
+              label: 'الرصيد المتوفر',
+              value: s.cashBalance,
+              hint: 'أوقية',
+              icon: Icons.savings,
+              color: const Color(0xFF8A5A00),
+            ),
+            _Total(
+              label: 'إجمالي المصروفات',
+              value: s.totalExpenses(month),
+              hint: 'أوقية • هذا الشهر',
+              icon: Icons.account_balance_wallet,
+              color: const Color(0xFFC53030),
+            ),
+            _Total(
+              label: 'إجمالي المبيعات',
+              value: sales,
+              hint: 'أوقية • هذا الشهر',
+              icon: Icons.trending_up,
+              color: const Color(0xFF00704A),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _Grid(
+          children: [
+            _Total(
+              label: 'الأرباح',
+              value: profit,
+              hint: 'البيع - الشراء • هذا الشهر • اضغط للتفاصيل',
+              icon: Icons.insights,
+              color: const Color(0xFF00704A),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfitsByDayScreen()),
+              ),
+            ),
+            _Total(
+              label: 'الديون',
+              value: s.debtsRemaining(DebtDirection.theyOwe),
+              hint:
+                  'لنا • وعلينا ${fmt.money(s.debtsRemaining(DebtDirection.weOwe))}'
+                  ' • اضغط للتفاصيل',
+              icon: Icons.account_balance_wallet_outlined,
+              color: AppColors.brand,
+              onTap: () {
+                final go = ShellNav.maybeOf(context)?.go;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DebtsByDayScreen(
+                      openDebts: go == null ? null : () => go(ShellPage.debts),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const _ManageSection(),
+        const SizedBox(height: 20),
+        _RecentSales(items: s.sales.take(8).toList()),
+        const SizedBox(height: 20),
+        _RecentTransactions(items: s.transactions.take(6).toList()),
+      ],
+    );
+  }
+}
+
+/// إدارة المتجر: بطاقات بمربع أيقونة وعدد وسهم، تفتح كل صفحة بنقرة واحدة.
+class _ManageSection extends StatelessWidget {
+  const _ManageSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final go = ShellNav.maybeOf(context)?.go;
+    void open(int page) => go?.call(page);
+    final tiles = <_ManageTile>[
+      _ManageTile(
+        title: 'سجل المبيعات',
+        subtitle: '${s.sales.length} عملية',
+        icon: Icons.point_of_sale_outlined,
+        color: AppColors.good,
+        onTap: () => open(ShellPage.sales),
+      ),
+      _ManageTile(
+        title: 'الموردون',
+        subtitle: '${s.suppliers.length} مورد',
+        icon: Icons.local_shipping_outlined,
+        color: AppColors.warn,
+        onTap: () => open(ShellPage.debts),
+      ),
+      _ManageTile(
+        title: 'المعاملات',
+        subtitle: '${s.transactions.length} معاملة',
+        icon: Icons.receipt_long_outlined,
+        color: AppColors.navyBlue,
+        onTap: () => open(ShellPage.transactions),
+      ),
+      _ManageTile(
+        title: 'الشركاء',
+        subtitle: '${s.partners.length} شريك',
+        icon: Icons.handshake_outlined,
+        color: AppColors.navyBlue,
+        onTap: () => open(ShellPage.partners),
+      ),
+      _ManageTile(
+        title: 'العمال',
+        subtitle: '${s.workers.length} عامل',
+        icon: Icons.badge_outlined,
+        color: AppColors.warn,
+        onTap: () => open(ShellPage.workers),
+      ),
+      _ManageTile(
+        title: 'التقارير والأرباح',
+        subtitle: 'اضغط للعرض',
+        icon: Icons.bar_chart,
+        color: AppColors.good,
+        onTap: () => open(ShellPage.profits),
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'إدارة المتجر',
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, c) {
+            final cols = c.maxWidth > 760 ? 4 : 2;
+            const gap = 12.0;
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [for (final t in tiles) SizedBox(width: w, child: t)],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ManageTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _ManageTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: cs.outlineVariant),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: cs.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ثلاث بطاقات في صف على الشاشات العريضة، وتحت بعضها على الجوال.
+class _Grid extends StatelessWidget {
+  final List<Widget> children;
+  const _Grid({required this.children});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final cols = c.maxWidth > 760 ? children.length.clamp(1, 3) : 1;
+      const gap = 16.0;
+      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [for (final ch in children) SizedBox(width: w, child: ch)],
+      );
+    },
+  );
+}
+
+/// لافتة الترحيب باسم المستخدم مع رسم الصناديق.
+class _Welcome extends StatelessWidget {
+  const _Welcome();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.select<AppState, CompanyInfo>((s) => s.company);
+    final firstName = c.name.trim().split(' ').first;
+    final t = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 760;
+        return Container(
+          clipBehavior: Clip.antiAlias,
+          constraints: BoxConstraints(minHeight: wide ? 210 : 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFCFAF5), Color(0xFFF5EFE4)],
+              begin: AlignmentDirectional.centerStart,
+              end: AlignmentDirectional.centerEnd,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 18,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.all(wide ? 32 : 20),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'مرحباً بك ${c.ownerName}',
+                          style: (wide ? t.displaySmall : t.headlineSmall)
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(c.ownerRole, style: t.headlineSmall),
+                        Text('في لوحة تحكم $firstName', style: t.titleMedium),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: 56,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (wide) BannerArt(width: box.maxWidth * 0.5),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// اختصار ملون بأيقونة كبيرة وسهم.
+class _QuickAction extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _QuickAction({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: Color.alphaBlend(color.withValues(alpha: 0.07), Colors.white),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withValues(alpha: 0.14)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _IconTile(icon: icon, color: color, badge: true, size: 48),
+                  const Spacer(),
+                  Icon(Icons.chevron_left, color: color),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// مربع أيقونة ملون، مع علامة «+» صغيرة عند [badge].
+class _IconTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final bool badge;
+  final double size;
+  const _IconTile({
+    required this.icon,
+    required this.color,
+    this.badge = false,
+    this.size = 80,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Icon(icon, color: color, size: size * 0.55),
+        if (badge)
+          PositionedDirectional(
+            end: 12,
+            bottom: 12,
+            child: Container(
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: const Icon(Icons.add, color: Colors.white, size: 16),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// رقم إجمالي كبير بلون البطاقة.
+class _Total extends StatelessWidget {
+  final String label;
+  final double value;
+  final String hint;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+  const _Total({
+    required this.label,
+    required this.value,
+    required this.hint,
+    required this.icon,
+    required this.color,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final card = Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(color.withValues(alpha: 0.05), Colors.white),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    fmt.number(value),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(hint, style: TextStyle(color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          _IconTile(icon: icon, color: color, size: 58),
+          if (onTap != null) ...[
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_left, color: color),
+          ],
+        ],
+      ),
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: card,
+      ),
+    );
+  }
+}
+
+/// آخر سطور سجل المبيعات بنفس أعمدة جدول Excel، مع «بيع جديد» و«عرض الكل».
+class _RecentSales extends StatelessWidget {
+  final List<SaleEntry> items;
+  const _RecentSales({required this.items});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.point_of_sale_outlined),
+              const SizedBox(width: 10),
+              Text(
+                'آخر المبيعات',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: () => showSaleEntryForm(context),
+                icon: const Icon(Icons.add),
+                label: const Text('بيع جديد'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => ShellNav.maybeOf(context)?.go(ShellPage.sales),
+                icon: const Text('عرض الكل'),
+                label: const Icon(Icons.chevron_left),
+              ),
+            ],
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      DataTableCard<SaleEntry>(
+        columns: saleColumns,
+        items: items,
+        emptyMessage: 'لا توجد مبيعات بعد؛ اضغط «بيع جديد» لتسجيل أول بيع',
+        cells: saleCells,
+        onEdit: (x) => showSaleEntryForm(context, existing: x),
+      ),
+    ],
+  );
+}
+
+/// جدول آخر المعاملات مع زر «عرض الكل».
+class _RecentTransactions extends StatelessWidget {
+  final List<Transaction> items;
+  const _RecentTransactions({required this.items});
+
+  static (Color, Color) _tone(TxCategory c) => switch (c) {
+    TxCategory.sales || TxCategory.otherIncome => (
+      const Color(0xFF00704A),
+      const Color(0xFFE2F4EA),
+    ),
+    TxCategory.supplies => (const Color(0xFF8A5A00), const Color(0xFFFCEFD0)),
+    _ => (const Color(0xFFC53030), const Color(0xFFFDE9E9)),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final head = TextStyle(color: cs.onSurfaceVariant, fontSize: 15);
+    final s = context.read<AppState>();
+    Widget row(
+      List<Widget> cells, {
+      Color? color,
+      bool line = true,
+      Widget? action,
+    }) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: color == null ? null : BorderRadius.circular(12),
+        border: line && color == null
+            ? Border(bottom: BorderSide(color: cs.outlineVariant))
+            : null,
+      ),
+      child: Row(
+        children: [
+          for (final (i, c) in cells.indexed)
+            Expanded(
+              flex: i == 1 ? 3 : 2,
+              child: Align(alignment: Alignment.center, child: c),
+            ),
+          // زر عرض فاتورة المعاملة PDF.
+          SizedBox(width: 40, child: action),
+        ],
+      ),
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.receipt_long_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'آخر المعاملات',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      ShellNav.maybeOf(context)?.go(ShellPage.transactions),
+                  icon: const Text('عرض الكل'),
+                  label: const Icon(Icons.chevron_left),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (items.isEmpty)
+              const EmptyState(message: 'لا توجد معاملات بعد')
+            else ...[
+              row([
+                Text('التاريخ', style: head),
+                Text('الوصف', style: head),
+                Text('النوع', style: head),
+                Text('المبلغ', style: head),
+              ], color: const Color(0xFFF5EFE4)),
+              for (final (i, t) in items.indexed)
+                row(
+                  line: i < items.length - 1,
+                  action: switch (s.invoices
+                      .where((v) => v.txId == t.id)
+                      .firstOrNull) {
+                    final inv? => IconButton(
+                      tooltip: 'عرض الفاتورة PDF',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.picture_as_pdf_outlined,
+                        color: AppColors.expense.last,
+                      ),
+                      onPressed: () => openInvoicePdf(context, inv),
+                    ),
+                    _ => null,
+                  },
+                  [
+                    Text(fmt.date(t.date)),
+                    Text(
+                      t.note.isEmpty ? t.category.label : t.note,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _tone(t.category).$2,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        t.category.label,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: _tone(t.category).$1),
+                      ),
+                    ),
+                    Text(
+                      fmt.money(t.amount),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
