@@ -55,6 +55,9 @@ class Supplier {
   /// الدفعات المقدمة له.
   final List<SupplierAdvance> advances;
 
+  /// رقم المورد التسلسلي (S-000001)؛ 0 إذا لم يُعطَ بعد.
+  final int number;
+
   const Supplier({
     required this.id,
     required this.name,
@@ -64,7 +67,24 @@ class Supplier {
     this.notes = '',
     this.prices = const {},
     this.advances = const [],
+    this.number = 0,
   });
+
+  /// الرمز الظاهر للمورد، مثل S-000001.
+  String get code =>
+      number > 0 ? 'S-${number.toString().padLeft(6, '0')}' : '-';
+
+  Supplier withNumber(int n) => Supplier(
+    id: id,
+    name: name,
+    phone: phone,
+    address: address,
+    goods: goods,
+    notes: notes,
+    prices: prices,
+    advances: advances,
+    number: n,
+  );
 
   /// السعر الأصلي لصنف عنده، أو null إن لم يُسجَّل.
   double? priceOf(String productId) => prices[productId];
@@ -83,6 +103,7 @@ class Supplier {
     notes: notes,
     prices: prices ?? this.prices,
     advances: advances ?? this.advances,
+    number: number,
   );
 
   /// مطابقة الاسم كما يُكتب في الفواتير والديون (بدون مسافات زائدة أو حالة أحرف).
@@ -100,6 +121,7 @@ class Supplier {
     'notes': notes,
     'prices': prices,
     'advances': [for (final a in advances) a.toJson()],
+    'number': number,
   };
 
   factory Supplier.fromJson(Map<String, dynamic> j) => Supplier(
@@ -117,5 +139,6 @@ class Supplier {
       for (final a in (j['advances'] as List? ?? []))
         SupplierAdvance.fromJson(Map<String, dynamic>.from(a as Map)),
     ],
+    number: (j['number'] as num?)?.toInt() ?? 0,
   );
 }

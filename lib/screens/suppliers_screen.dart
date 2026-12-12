@@ -9,130 +9,647 @@ import '../state/app_state.dart';
 import '../theme/app_colors.dart';
 import '../utils/format.dart' as fmt;
 import '../widgets/common.dart';
-import '../widgets/data_table_card.dart';
 import 'business_actions.dart';
 import 'debts_screen.dart';
 
-/// الموردون: من نشتري منهم، مع مجموع المشتريات والباقي لهم علينا.
-///
-/// قسم الموردين داخل شاشة الديون: من نشتري منهم، وما علينا لهم.
-/// المورد الجديد في فاتورة شراء يُضاف هنا تلقائياً.
+/// بطاقة الموردين داخل شاشة الديون، تفتح صفحة الموردين.
 class SuppliersSection extends StatelessWidget {
   const SuppliersSection({super.key});
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
-    final list = s.suppliers;
-    final purchased = list.fold<double>(0, (a, x) => a + s.purchasedFrom(x));
-    final owed = list.fold<double>(0, (a, x) => a + s.owedTo(x));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'الموردون',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-            ),
-            FilledButton.icon(
-              onPressed: () => showSupplierForm(context),
-              icon: const Icon(Icons.add),
-              label: const Text('إضافة مورد'),
-            ),
-          ],
+    final owed = s.suppliers.fold<double>(0, (a, x) => a + s.owedTo(x));
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        leading: const CircleAvatar(
+          backgroundColor: AppColors.brandLight,
+          child: Icon(Icons.local_shipping_outlined, color: AppColors.brand),
         ),
-        const SizedBox(height: 4),
-        const Text('من نشتري منهم البضاعة، وكم اشترينا، وكم بقي لهم علينا'),
-        const SizedBox(height: 12),
-        StatGrid(
-          children: [
-            StatCard(
-              label: 'عدد الموردين',
-              value: '${list.length}',
-              icon: Icons.local_shipping_outlined,
-              colors: AppColors.people,
-            ),
-            StatCard(
-              label: 'مجموع المشتريات',
-              value: fmt.money(purchased),
-              icon: Icons.shopping_cart_outlined,
-              colors: AppColors.stock,
-            ),
-            StatCard(
-              label: 'الباقي علينا للموردين',
-              value: fmt.money(owed),
-              icon: Icons.account_balance_wallet_outlined,
-              colors: owed > 0 ? AppColors.expense : AppColors.ok,
-            ),
-          ],
+        title: const Text(
+          'الموردون',
+          style: TextStyle(fontWeight: FontWeight.w900),
         ),
-        const SizedBox(height: 16),
-        DataTableCard<Supplier>(
-          columns: const [
-            'المورد',
-            'الهاتف',
-            'العنوان',
-            'ما يورّده',
-            'فواتير الشراء',
-            'مجموع المشتريات',
-            'الباقي له علينا',
-          ],
-          items: list,
-          emptyMessage:
-              'لا يوجد موردون بعد. اضغط «إضافة مورد»، أو اكتب اسم المورد '
-              'في فاتورة شراء فيُضاف تلقائياً',
-          cells: (x) {
-            final owedTo = s.owedTo(x);
-            return [
-              Text(x.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-              Text(x.phone, textDirection: TextDirection.ltr),
-              Text(x.address.isEmpty ? '-' : x.address),
-              Text(x.goods.isEmpty ? '-' : x.goods),
-              Text('${s.purchasesFrom(x).length}'),
-              Text(fmt.money(s.purchasedFrom(x))),
-              Text(
-                fmt.money(owedTo),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: owedTo > 0 ? AppColors.expense.last : AppColors.good,
-                ),
-              ),
-            ];
-          },
-          extraActions: (x) => [
-            TableAction(
-              tooltip: 'أسعار المورد ودفعاته المقدمة',
-              icon: Icons.account_balance_outlined,
-              color: const Color(0xFF274C86),
-              onTap: () => showSupplierDetails(context, x.id),
-            ),
-            TableAction(
-              tooltip: 'فاتورة شراء من هذا المورد',
-              icon: Icons.add_shopping_cart,
-              color: AppColors.good,
-              onTap: () => startDeal(context, sale: false, supplier: x),
-            ),
-          ],
-          onRowTap: (x) => showSupplierDetails(context, x.id),
-          onEdit: (x) => showSupplierForm(context, existing: x),
-          onDelete: (x) async {
-            if (await confirmDelete(
-              context,
-              x.name,
-              detail: 'فواتير الشراء وديونه تبقى كما هي.',
-            )) {
-              await s.deleteSupplier(x.id);
-            }
-          },
+        subtitle: Text(
+          '${s.suppliers.length} مورد • دين علينا ${fmt.money(owed)}',
         ),
-      ],
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const SuppliersPage()),
+        ),
+      ),
     );
   }
+}
+
+/// عدد الموردين الذين عليهم ديون متأخرة لنا.
+int _overdueSuppliers(AppState s, DateTime now) => s.suppliers
+    .where(
+      (x) => s.debts.any(
+        (d) =>
+            d.direction == DebtDirection.weOwe &&
+            x.isNamed(d.personName) &&
+            d.remaining > 0.0001 &&
+            d.isOverdue(now),
+      ),
+    )
+    .length;
+
+/// صفحة الموردين: ملخص، بحث، وبطاقة لكل مورد.
+class SuppliersPage extends StatefulWidget {
+  const SuppliersPage({super.key});
+
+  @override
+  State<SuppliersPage> createState() => _SuppliersPageState();
+}
+
+class _SuppliersPageState extends State<SuppliersPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final now = DateTime.now();
+    final owedAll = s.suppliers.fold<double>(0, (a, x) => a + s.owedTo(x));
+    final overdue = _overdueSuppliers(s, now);
+    final overdueAmount = s.debts
+        .where(
+          (d) =>
+              d.direction == DebtDirection.weOwe &&
+              d.remaining > 0.0001 &&
+              d.isOverdue(now) &&
+              s.suppliers.any((x) => x.isNamed(d.personName)),
+        )
+        .fold<double>(0, (a, d) => a + d.remaining);
+    final q = _query.trim().toLowerCase();
+    final list = [
+      for (final x in s.suppliers)
+        if (q.isEmpty ||
+            x.name.toLowerCase().contains(q) ||
+            x.phone.contains(q) ||
+            x.code.toLowerCase().contains(q))
+          x,
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الموردون'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => showSupplierForm(context),
+            icon: const Icon(Icons.add),
+            label: const Text('إضافة'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryTile(
+                  label: 'دين علينا للموردين',
+                  value: fmt.money(owedAll),
+                  icon: Icons.account_balance_wallet_outlined,
+                  colors: AppColors.expense,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SummaryTile(
+                  label: 'متأخرة ($overdue)',
+                  value: fmt.money(overdueAmount),
+                  icon: Icons.warning_amber_rounded,
+                  colors: AppColors.profit,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SummaryTile(
+                  label: 'عدد الموردين',
+                  value: '${s.suppliers.length}',
+                  icon: Icons.local_shipping_outlined,
+                  colors: AppColors.income,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            onChanged: (v) => setState(() => _query = v),
+            decoration: const InputDecoration(
+              hintText: 'بحث: الاسم، الهاتف، أو الرمز S-000001',
+              prefixIcon: Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (list.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: Text(
+                  'لا يوجد موردون بعد. اضغط «إضافة»، أو اكتب اسم المورد في '
+                  'فاتورة شراء فيُضاف تلقائياً',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          else
+            for (final x in list) _SupplierCard(supplier: x),
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة ملخص صغيرة بلون الشركة.
+class _SummaryTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final List<Color> colors;
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = colors.last;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: c,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(icon, color: c, size: 18),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: c,
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة مورد: أيقونة، الاسم والرمز والهاتف، والحالة، ثم التعديل والحذف.
+class _SupplierCard extends StatelessWidget {
+  final Supplier supplier;
+  const _SupplierCard({required this.supplier});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.read<AppState>();
+    final x = supplier;
+    final owed = s.owedTo(x);
+    final paid = s.debts
+        .where(
+          (d) => d.direction == DebtDirection.weOwe && x.isNamed(d.personName),
+        )
+        .fold<double>(0, (a, d) => a + d.paid);
+    final (status, color) = owed <= 0.0001
+        ? ('مسدَّد', AppColors.income.last)
+        : paid > 0
+        ? ('مسدَّد جزئياً • باقي ${fmt.money(owed)}', AppColors.profit.last)
+        : (
+            'لم يُدفع شيء بعد • باقي ${fmt.money(owed)}',
+            AppColors.expense.last,
+          );
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SupplierStatementPage(supplierId: x.id),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: AppColors.brandLight,
+                child: const Icon(
+                  Icons.local_shipping_outlined,
+                  color: AppColors.brand,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      x.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColors.good),
+                          ),
+                          child: Text(
+                            x.code,
+                            style: const TextStyle(
+                              color: AppColors.good,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        if (x.phone.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            x.phone,
+                            textDirection: TextDirection.ltr,
+                            style: TextStyle(color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(status, style: TextStyle(color: color, fontSize: 12)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'تعديل',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => showSupplierForm(context, existing: x),
+              ),
+              IconButton(
+                tooltip: 'حذف',
+                icon: Icon(Icons.delete_outline, color: cs.error),
+                onPressed: () async {
+                  if (await confirmDelete(
+                    context,
+                    x.name,
+                    detail: 'فواتير الشراء وديونه تبقى كما هي.',
+                  )) {
+                    await s.deleteSupplier(x.id);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// صفحة حساب المورد: الرصيد، أزرار الدفع والدين، وسجل المعاملات.
+class SupplierStatementPage extends StatelessWidget {
+  final String supplierId;
+  const SupplierStatementPage({super.key, required this.supplierId});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>();
+    final x = s.supplierById(supplierId);
+    if (x == null) {
+      return const Scaffold(
+        body: Center(child: Text('هذا المورد لم يعد موجوداً')),
+      );
+    }
+    final owed = s.owedTo(x);
+    final settled = owed <= 0.0001;
+
+    // سجل المعاملات: الديون علينا، والدفعات، وفواتير الشراء (بلا تكرار الدين المرتبط بها).
+    final rows = <(DateTime, String, String, double, bool)>[];
+    for (final d in s.debts) {
+      if (d.direction != DebtDirection.weOwe || !x.isNamed(d.personName)) {
+        continue;
+      }
+      if (d.invoiceId == null) {
+        rows.add((d.date, 'دين علينا', d.note, d.amount, true));
+      }
+      for (final p in d.payments) {
+        rows.add((p.date, 'دفعنا له', p.note, p.amount, false));
+      }
+    }
+    for (final inv in s.purchasesFrom(x)) {
+      rows.add((inv.date, 'فاتورة شراء ${inv.number}', '', inv.total, true));
+    }
+    rows.sort((a, b) => b.$1.compareTo(a.$1));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(x.name),
+        actions: [
+          IconButton(
+            tooltip: 'الأسعار والدفعات المقدمة',
+            icon: const Icon(Icons.tune),
+            onPressed: () => showSupplierDetails(context, x.id),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
+                colors: settled ? AppColors.income : AppColors.expense,
+              ),
+            ),
+            child: Column(
+              children: [
+                const Text(
+                  'الرصيد',
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    fmt.money(owed),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  settled ? 'لا شيء علينا له' : 'الباقي علينا له',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.expense.last,
+                  ),
+                  onPressed: () => showSupplierCreditForm(context, x),
+                  icon: const Icon(Icons.arrow_upward),
+                  label: const Text('علي له'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.income.last,
+                  ),
+                  onPressed: settled
+                      ? null
+                      : () => showSupplierPaymentForm(context, x),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('دفعت له'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: settled
+                  ? null
+                  : () => showSupplierInvoicePayment(context, x),
+              icon: const Icon(Icons.payments_outlined),
+              label: const Text('تسجيل دفعة لفاتورة شراء'),
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'سجل المعاملات',
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          ),
+          const SizedBox(height: 6),
+          if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: Text('لا توجد معاملات بعد')),
+            )
+          else
+            for (final (date, title, note, amount, isDebt) in rows)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  isDebt ? Icons.arrow_upward : Icons.arrow_downward,
+                  color: isDebt
+                      ? AppColors.expense.last
+                      : AppColors.income.last,
+                ),
+                title: Text(title),
+                subtitle: Text(
+                  '${fmt.date(date)}${note.isEmpty ? '' : '  •  $note'}',
+                ),
+                trailing: Text(
+                  fmt.money(amount),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isDebt
+                        ? AppColors.expense.last
+                        : AppColors.income.last,
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «دفعت له»: يُوزَّع المبلغ على ديونه الأقدم فالأحدث.
+Future<void> showSupplierPaymentForm(BuildContext context, Supplier sup) {
+  final s = context.read<AppState>();
+  final key = GlobalKey<FormState>();
+  final owed = s.owedTo(sup);
+  final amount = TextEditingController(text: fmt.number(owed));
+  final note = TextEditingController();
+  var date = DateTime.now();
+  return showFormDialog(
+    context: context,
+    formKey: key,
+    title: 'دفعت له ${sup.name}',
+    fields: (setState) => [
+      Text('الباقي علينا له: ${fmt.money(owed)}'),
+      TextFormField(
+        controller: amount,
+        decoration: const InputDecoration(labelText: 'المبلغ المدفوع'),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: numberValidator(min: 0.01, max: owed),
+      ),
+      DateField(
+        label: 'تاريخ الدفع',
+        value: date,
+        onChanged: (d) => setState(() => date = d),
+      ),
+      TextFormField(
+        controller: note,
+        decoration: const InputDecoration(labelText: 'ملاحظات'),
+      ),
+    ],
+    onSave: () async {
+      var left = fmt.parseNumber(amount.text) ?? 0;
+      final open =
+          s.debts
+              .where(
+                (d) =>
+                    d.direction == DebtDirection.weOwe &&
+                    sup.isNamed(d.personName) &&
+                    d.remaining > 0.0001,
+              )
+              .toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
+      for (final d in open) {
+        if (left <= 0.0001) break;
+        final pay = left < d.remaining ? left : d.remaining;
+        await s.addDebtPayment(
+          d.id,
+          DebtPayment(amount: pay, date: date, note: note.text.trim()),
+        );
+        left -= pay;
+      }
+    },
+  );
+}
+
+/// «علي له»: دين جديد علينا للمورد.
+Future<void> showSupplierCreditForm(BuildContext context, Supplier sup) {
+  final s = context.read<AppState>();
+  final key = GlobalKey<FormState>();
+  final amount = TextEditingController();
+  final note = TextEditingController();
+  var date = DateTime.now();
+  return showFormDialog(
+    context: context,
+    formKey: key,
+    title: 'علي له: ${sup.name}',
+    fields: (setState) => [
+      TextFormField(
+        controller: amount,
+        decoration: const InputDecoration(labelText: 'المبلغ الذي علينا له'),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        validator: numberValidator(min: 0.01),
+      ),
+      DateField(
+        label: 'التاريخ',
+        value: date,
+        onChanged: (d) => setState(() => date = d),
+      ),
+      TextFormField(
+        controller: note,
+        decoration: const InputDecoration(labelText: 'ملاحظات'),
+      ),
+    ],
+    onSave: () => s.saveDebt(
+      Debt(
+        id: newId(),
+        direction: DebtDirection.weOwe,
+        personName: sup.name,
+        phone: sup.phone,
+        amount: fmt.parseNumber(amount.text) ?? 0,
+        date: date,
+        note: note.text.trim().isEmpty ? 'دين على المحل' : note.text.trim(),
+      ),
+    ),
+  );
+}
+
+/// «تسجيل دفعة لفاتورة شراء»: يختار فاتورة لها باقٍ ثم يسجّل الدفعة عليها.
+Future<void> showSupplierInvoicePayment(BuildContext context, Supplier sup) {
+  final s = context.read<AppState>();
+  final open = [
+    for (final inv in s.purchasesFrom(sup))
+      if ((s.debtForInvoice(inv.id)?.remaining ?? 0) > 0.0001) inv,
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) => ChangeNotifierProvider.value(
+      value: s,
+      child: SafeArea(
+        child: open.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('لا توجد فواتير شراء لها باقٍ'),
+              )
+            : ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final inv in open)
+                    ListTile(
+                      title: Text('فاتورة شراء ${inv.number}'),
+                      subtitle: Text(
+                        'الباقي ${fmt.money(s.debtForInvoice(inv.id)?.remaining ?? 0)}',
+                      ),
+                      trailing: const Icon(Icons.chevron_left),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        final debt = s.debtForInvoice(inv.id);
+                        if (debt != null && context.mounted) {
+                          showDebtPaymentForm(context, debt);
+                        }
+                      },
+                    ),
+                ],
+              ),
+      ),
+    ),
+  );
 }
 
 /// نموذج إضافة مورد أو تعديله.

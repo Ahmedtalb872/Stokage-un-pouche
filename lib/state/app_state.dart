@@ -395,7 +395,13 @@ class AppState extends ChangeNotifier {
     if (same != null && same.id != e.id) {
       throw StateError('المورد «$name» مسجل من قبل');
     }
-    _upsert(_suppliers, e, (x) => x.id);
+    // المورد الجديد يأخذ الرقم التالي، ويبقى الرقم ثابتاً عند التعديل.
+    final numbered = e.number > 0
+        ? e
+        : e.withNumber(
+            _suppliers.fold<int>(0, (m, x) => x.number > m ? x.number : m) + 1,
+          );
+    _upsert(_suppliers, numbered, (x) => x.id);
     notifyListeners();
     await _saveSuppliers();
   }
